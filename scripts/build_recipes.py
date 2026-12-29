@@ -79,6 +79,8 @@ ING = {
   "bbq":["BBQ sauce",2.00,8,"","barbecue",[2,"cups"]],
   "buffalo":["Buffalo sauce",2.50,10,"","",[1.5,"cups"]],
   "oil":["Olive oil",6.00,50,"","oil",[34,"tbsp"]],
+  "currycube":["Japanese curry roux (box)",3.50,10,"g","curry roux,golden curry",[1,"box"]],
+  "redcurry":["Thai red curry paste (4 oz)",3.00,8,"s","red curry paste",[8,"tbsp"]],
   # barbacoa
   "chuck":["Beef chuck roast (1 lb)",7.50,2,"m","chuck roast",[1,"lb"]],
   "roundroast":["Beef bottom round roast (1 lb)",6.50,2,"m","round roast",[1,"lb"]],
@@ -125,6 +127,7 @@ MACROS = {
  "creamsoup":[250,3,20,17], "salsa":[141,7,30,1], "taco":[90,2,16,1], "soy":[270,39,24,0], "teriyaki":[320,20,56,0],
  "gochujang":[480,16,112,8], "curry":[160,7,28,7], "coconut":[800,8,12,84], "pesto":[765,9,10,77], "pb":[2670,114,91,227],
  "bbq":[877,4,209,3], "buffalo":[204,2,7,20], "oil":[4046,0,0,459],
+ "currycube":[1300,15,110,90], "redcurry":[120,3,18,4],
  "chuck":[997,87,0,68], "roundroast":[635,100,0,23], "chipotle":[100,2,16,4], "vinegar":[96,0,3,0], "beefbroth":[60,12,0,2], "greenchiles":[20,1,4,0], "tomatopaste":[139,7,32,1],
  "browniemix":[2200,20,400,50], "cakemix":[1600,20,340,25], "pudding":[360,0,92,0], "gelatin":[320,8,76,0],
  "sugar":[7020,0,1814,0], "brownsugar":[3447,0,889,0], "flour":[8256,227,1724,22], "chips":[1632,14,214,102],
@@ -235,11 +238,11 @@ R = [
  "Simmer the sliced onion in the broth and soy sauce for 3 minutes.",
  "Add the chicken in bites and simmer until 165°F, about 8 minutes.",
  "Pour in the beaten eggs, cover and cook until set, 2 to 3 minutes. Spoon over the rice."],4,False],
-["japanese-chicken-curry-bowls","Japanese chicken curry bowls","bowl",45,"Japanese","chicken:0.75 potatoes:0.5 carrots:0.5 onion:0.5 curry:0.5 rice",[
+["japanese-chicken-curry-bowls","Japanese chicken curry bowls","bowl",45,"Japanese","chicken:0.75 potatoes:0.5 carrots:0.5 onion:0.5 currycube rice",[
  "Cook the rice.",
  "Cook the diced onion in oil until soft, 5 minutes. Add the chicken in bites and brown lightly.",
  "Add the cubed potatoes and carrots and water to cover. Simmer until tender, about 20 minutes.",
- "Stir in the curry until thick and the chicken is 165°F. Spoon over the rice."],4,True],
+ "Break in the curry roux and stir until thick and the chicken is 165°F. Spoon over the rice."],4,True],
 ["chicken-curry-bowls","Chicken curry bowls","bowl",35,"Indian","chicken coconut:0.5 curry:0.5 onion:0.5 rice",[
  "Cook the rice.",
  "Cook the diced onion in oil for 5 minutes. Add the curry for 1 minute.",
@@ -374,8 +377,8 @@ R = [
  "Brown the turkey until 165°F, about 8 minutes.",
  "Stir in the teriyaki sauce and simmer 2 minutes.",
  "Steam the broccoli and spoon everything over the rice."],4,True],
-["thai-red-curry-chicken-bowls","Thai red curry chicken bowls","bowl",30,"Thai","chicken:0.5 coconut:0.5 curry:0.5 stirfryveg rice",[
- "Cook the rice.",
+["thai-red-curry-chicken-bowls","Thai red curry chicken bowls","bowl",30,"Thai","chicken:0.5 coconut:0.5 redcurry:0.5 stirfryveg rice",[
+ "Cook the rice. Many Thai curry pastes contain shrimp paste or fish sauce, so check the label if that matters to you.",
  "Fry the curry paste in a little oil for 1 minute, then add the coconut milk.",
  "Add the chicken in bites and simmer until 165°F, about 12 minutes. Add the frozen veggies for the last 5 minutes.",
  "Season with salt or soy sauce and spoon over the rice."],4,True],
@@ -562,7 +565,7 @@ IP = {
  "chicken-curry-bowls": "Instant Pot: soften the onion and curry on Sauté, add the chicken and coconut milk, cook on High pressure for 6 minutes, then quick release. Check the chicken is 165°F.",
  "butter-chicken-bowls": "Instant Pot: on Sauté, melt the butter and cook the onion and curry. Add the chicken, tomatoes and 1/4 cup of water, cook on High pressure for 6 minutes, quick release, then stir in the yogurt.",
  "thai-red-curry-chicken-bowls": "Instant Pot: fry the curry paste on Sauté, add the coconut milk and chicken, cook on High pressure for 5 minutes, quick release, then simmer the veggies in on Sauté for 4 minutes.",
- "japanese-chicken-curry-bowls": "Instant Pot: brown the onion and chicken on Sauté, add the potatoes, carrots and 2 cups of water, cook on High pressure for 5 minutes, quick release, then stir in the curry on Sauté until thick.",
+ "japanese-chicken-curry-bowls": "Instant Pot: brown the onion and chicken on Sauté, add the potatoes, carrots and 2 cups of water, cook on High pressure for 5 minutes, quick release, then stir in the curry roux on Sauté until thick.",
  "turkey-keema-curry-bowls": "Instant Pot: cook the onion, garlic, curry and turkey on Sauté until the turkey is browned. Add the tomatoes, cook on High pressure for 5 minutes, quick release, and stir in the peas.",
  "one-pot-chicken-and-rice": "Instant Pot: brown the chicken on Sauté, then add the onion, garlic and rice with 1 1/4 cups of liquid for each cup of rice. Set the chicken on top, cook on High pressure for 10 minutes, natural release for 10 minutes, check it's 165°F, and stir in the peas.",
  "chicken-jambalaya": "Instant Pot: brown the chicken and veggies on Sauté. Add the rice, tomatoes, seasoning and 1 cup of water for each cup of rice, scrape the bottom well, cook on High pressure for 10 minutes, then natural release for 10 minutes.",
@@ -620,19 +623,21 @@ for row in R + BARBACOA:
     if source: rec["source"] = source
     recipes.append(rec)
 
+EXTRA = {"soy":"y","teriyaki":"y","gochujang":"y","meatballs":"y","chips":"y","browniemix":"y","cakemix":"y","creamsoup":"y",
+         "currycube":"y","pesto":"t","granola":"t","coconut":"k","redcurry":"f"}
 ing = {}
 for k,v in ING.items():
     if k in used:
         assert k in MACROS, k
-        ing[k] = v + [MACROS[k]]
+        ing[k] = v + [MACROS[k], EXTRA.get(k,"")]
 about = ("Bowl and pasta dishes for bulk meal prep, with rough prices, for the Cart Meal Planner app. "
          "The app downloads this file each time it opens. "
-         "ingredients: id -> [name, price of the whole package in USD, servings per package, flags, extra pantry words, [amount in a package, unit], [calories, protein g, carbs g, fat g in the whole package]]. "
-         "Flags: m meat or fish, s seafood, c chicken, d dairy, e egg, g gluten, n peanut. "
+         "ingredients: id -> [name, price of the whole package in USD, servings per package, flags, extra pantry words, [amount in a package, unit], [calories, protein g, carbs g, fat g in the whole package], more allergens]. "
+         "Flags: m meat, c chicken, d milk, e egg, g wheat/gluten, n peanut, s shellfish. More allergens: t tree nut, f fish, y soy, z sesame, k coconut (typical of common US brands). "
          "Recipes: type is bowl, pasta or dessert; ingredients are ids with servings per serving (no number means 1); "
          "keeps is days in the fridge; freezes is true or false; source (optional) credits the recipe it is based on. "
          "Tags: a cuisine as named in the app, plus hp high protein, lc low carb, sc slow cooker, ip Instant Pot, af air fryer, oven needs an oven.")
-lines = ['{', '  "updated": "2026-12-29T14:00",', '  "about": ' + json.dumps(about) + ',', '  "ingredients": {']
+lines = ['{', '  "updated": "2026-12-29T15:00",', '  "about": ' + json.dumps(about) + ',', '  "ingredients": {']
 lines.append(",\n".join('    ' + json.dumps(k) + ': ' + json.dumps(v) for k,v in ing.items()))
 lines += ['  },', '  "recipes": [']
 lines.append(",\n".join('    ' + json.dumps(r, ensure_ascii=False) for r in recipes))

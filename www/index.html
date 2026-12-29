@@ -74,7 +74,7 @@ dialog p{margin:0 0 1rem}
 <label>Store<select id="store"></select></label>
 </div>
 <label class="budget">Budget for the batch <b id="budgetVal">$50</b><input id="budget" type="range" min="20" max="100" step="5" value="50" aria-describedby="budgetVal"></label>
-<details class="box"><summary>Bowls or pasta, protein, cuisine, diet and cooking</summary><div id="picks"></div></details>
+<details class="box"><summary>Bowls or pasta, protein, excludes, cuisine, diet and cooking</summary><div id="picks"></div></details>
 <label class="check"><input id="dessert" type="checkbox">Add a cheap dessert if it’s still in budget</label>
 <label>Already have (pantry, fridge, freezer)<input id="pantry" placeholder="Rice, onions, frozen chicken…"></label>
 <label class="ai">Add from a photo of your fridge or pantry (uses AI)<input id="photo" type="file" accept="image/*" multiple></label>
@@ -173,10 +173,13 @@ keyState();
 const groups={
   "Type":["Bowls","Pasta & noodles"],
   "Protein":["Chicken","Ground turkey","Beef"],
+  "Exclude":["Peanuts","Tree nuts","Shellfish","Fish","Dairy","Eggs","Gluten","Soy","Sesame","Coconut","Mushrooms","Spicy"],
   "Cuisine":["Italian","Mexican","Asian","American","Indian","Japanese","Thai","Greek","Southern","Korean","Mediterranean"],
-  "Diet":["High protein","Low carb","Dairy-free","Gluten-free"],
+  "Diet":["High protein","Low carb"],
   "Cooking":["30 minutes or less","Slow cooker","Instant Pot","Air fryer","No oven","Freezer-friendly"]
 };
+/* The dairy-free and gluten-free chips moved to Exclude */
+for(const [a,b] of [["Dairy-free","Dairy"],["Gluten-free","Gluten"]])if(store_.get("pick:"+a)==="1"){store_.set("pick:"+b,"1");store_.del("pick:"+a)}
 for(const [name,list] of Object.entries(groups)){
   const set=document.createElement("fieldset"),head=document.createElement("legend");head.textContent=name;set.append(head);
   for(const item of list){
@@ -192,7 +195,17 @@ const picked=()=>new Set([...document.querySelectorAll("#picks input:checked")].
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[href^='http']");if(a){e.preventDefault();window.location.href=a.href}});
 
 /* ---------- Matching ---------- */
-const FLAG_WORDS={dairy:"d",milk:"d",egg:"e",eggs:"e",gluten:"g",wheat:"g",peanut:"n",peanuts:"n",nuts:"n"};
+const FLAG_WORDS={dairy:"d",milk:"d",egg:"e",eggs:"e",gluten:"g",wheat:"g",peanut:"n",peanuts:"n",nut:"nt",nuts:"nt","tree nut":"t","tree nuts":"t",shellfish:"s",shrimp:"s",fish:"f",soy:"y",sesame:"z",coconut:"k"};
+/* Exclude chips: allergen letters from the recipe list, or specific ingredients */
+const EXCLUDE_FLAGS={"Peanuts":"n","Tree nuts":"t","Shellfish":"s","Fish":"f","Dairy":"d","Eggs":"e","Gluten":"g","Soy":"y","Sesame":"z","Coconut":"k"};
+const EXCLUDE_IDS={"Mushrooms":["mushrooms","creamsoup"],"Spicy":["gochujang","chipotle","buffalo","redcurry"]};
+const CONTAINS={d:"milk",e:"eggs",g:"wheat (gluten)",n:"peanuts",t:"tree nuts",s:"shellfish",f:"fish",y:"soy",z:"sesame",k:"coconut"};
+function excluded(r,p){
+  for(const [chip,f] of Object.entries(EXCLUDE_FLAGS))if(p.picks.has(chip)&&r.flags.includes(f))return true;
+  for(const [chip,ids] of Object.entries(EXCLUDE_IDS))if(p.picks.has(chip)&&r.items.some(x=>ids.includes(x.id)))return true;
+  return false;
+}
+function containsText(r){const c=Object.keys(CONTAINS).filter(k=>r.flags.includes(k)).map(k=>CONTAINS[k]);return c.length?"Usually contains "+c.join(", ")+".":"No common allergens in the usual brands."}
 const NAMED={chicken:["chicken","chickenbreast","rotisserie"],turkey:["groundturkey"],beef:["groundbeef","meatballs","chuck","roundroast"],cheese:["cheese","mozz","parmesan","feta","ricotta"],beans:["blackbeans","pintos","kidney"],rice:["rice"],pasta:["pasta","eggnoodles","tortellini","noodles"],noodles:["pasta","eggnoodles","noodles"],spicy:["gochujang","curry","buffalo","chipotle"]};
 function readNotes(text){
   const skip=[],must=[];
@@ -209,7 +222,7 @@ function readNotes(text){
 }
 function wordHits(word,r){
   const w=word.replace(/s$/,"");
-  const f=FLAG_WORDS[word]||FLAG_WORDS[w];if(f)return r.flags.includes(f);
+  const f=FLAG_WORDS[word]||FLAG_WORDS[w];if(f)return [...f].some(ch=>r.flags.includes(ch));
   const ids=NAMED[word]||NAMED[w];if(ids)return r.items.some(x=>ids.includes(x.id));
   if(w.length<3)return false;
   return r.name.toLowerCase().includes(w)||r.items.some(x=>ING[x.id][0].toLowerCase().includes(w));
@@ -227,7 +240,7 @@ function prefs(){
   p.mult=storeMult(p.store);return p;
 }
 function dietOk(r,p,main){
-  for(const d of ["Dairy-free","Gluten-free"])if(p.picks.has(d)&&!DIET_OK[d](r.flags))return false;
+  if(excluded(r,p))return false;
   if(main&&p.picks.has("High protein")&&!r.tags.has("hp"))return false;
   if(main&&p.picks.has("Low carb")&&!r.tags.has("lc"))return false;
   return true;
@@ -340,7 +353,8 @@ function card(m,p,isOver){
   else if(p.dessert&&!isOver&&isFinite(p.budget))head.append(el("span","dmeta","No dessert fits the budget with this one."));
   const body=el("div","dbody");body.hidden=!open;
   body.append(el("p","mac","Per serving, estimated: "+macroLine(r.macros)));
-  if(f)body.append(el("p","mac",f.d.name+", per serving: "+macroLine(f.d.macros)));
+  body.append(el("p","note",containsText(r)+" Brands vary, so check labels if you have allergies."));
+  if(f){body.append(el("p","mac",f.d.name+", per serving: "+macroLine(f.d.macros)));body.append(el("p","note",f.d.name+": "+containsText(f.d).replace(/^U/,"u")))}
   body.append(el("h3",null,"Shopping list"+(f?" (dish and dessert)":"")));
   shopRows(body,f?f.s:m.s,p,p.budget);
   recipeBlock(body,r,p.servings);
@@ -438,7 +452,7 @@ $("goai").onclick=async()=>{
   if(!await ask("Finding an AI dish idea",[1300,1500]))return;
   $("goai").disabled=true;$("status").textContent="Asking AI for a cheaper idea…";
   try{
-    const res=await callClaude(`Suggest ONE bowl meal or pasta dish to batch-cook ${p.servings} servings for meal prep, as cheaply as possible${isFinite(p.budget)?`, within $${p.budget} total`:""}. Store: ${p.store==="Other store"?"a typical US grocery store":p.store}. The protein must be chicken, ground turkey or beef. Preferences (follow strictly): ${[...p.picks].join(", ")||"none"}. Notes: ${$("notes").value||"none"}. Already at home (don't buy): ${$("pantry").value||"nothing listed"}. Assume salt, pepper, oil and basic spices are at home. Price whole packages as sold, at typical prices for this store. Steps must give safe cooking temperatures for meat.
+    const res=await callClaude(`Suggest ONE bowl meal or pasta dish to batch-cook ${p.servings} servings for meal prep, as cheaply as possible${isFinite(p.budget)?`, within $${p.budget} total`:""}. Store: ${p.store==="Other store"?"a typical US grocery store":p.store}. The protein must be chicken, ground turkey or beef. ${(()=>{const x=groups.Exclude.filter(c=>p.picks.has(c));return x.length?`It must not contain any: ${x.join(", ")} (check every ingredient, including sauces). `:""})()}Other preferences (follow strictly): ${[...p.picks].filter(c=>!groups.Exclude.includes(c)).join(", ")||"none"}. Notes: ${$("notes").value||"none"}. Already at home (don't buy): ${$("pantry").value||"nothing listed"}. Assume salt, pepper, oil and basic spices are at home. Price whole packages as sold, at typical prices for this store. Steps must give safe cooking temperatures for meat.
 Reply with JSON only: {"name":"","type":"bowl or pasta","minutes":0,"shopping":[{"item":"","price":0}],"amounts":["ingredient: amount for the whole batch"],"steps":[""],"keepsDays":4,"freezes":true,"perServing":{"calories":0,"protein":0,"carbs":0,"fat":0}}`);
     const j=parseJSON(res.text);
     if(!j.name||!Array.isArray(j.shopping)||!Array.isArray(j.steps))throw 0;

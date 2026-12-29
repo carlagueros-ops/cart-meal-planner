@@ -15,10 +15,11 @@ function buildData(json) {
   const errors = [], ING = {}, RECIPES = [], BYID = {};
   const src = json && typeof json === "object" ? json : {};
   for (const [id, v] of Object.entries(src.ingredients || {})) {
-    if (!/^[a-z0-9]+$/.test(id) || !Array.isArray(v) || typeof v[0] !== "string" || !num(v[1], 0.01, 500) || !num(v[2], 0.01, 1000) || (v[3] != null && !/^[mscdegn]*$/.test(v[3]))) { errors.push("ingredient " + id); continue; }
+    if (!/^[a-z0-9]+$/.test(id) || !Array.isArray(v) || typeof v[0] !== "string" || !num(v[1], 0.01, 500) || !num(v[2], 0.01, 1000) || (v[3] != null && !/^[mscdegnf]*$/.test(v[3]))) { errors.push("ingredient " + id); continue; }
     const unit = Array.isArray(v[5]) && num(v[5][0], 0.01, 10000) && typeof v[5][1] === "string" ? [v[5][0], v[5][1].slice(0, 20)] : null;
     const mac = Array.isArray(v[6]) && v[6].length === 4 && v[6].every(n => num(n, 0, 100000)) ? v[6].slice() : null;
-    ING[id] = [v[0].slice(0, 80), v[1], v[2], v[3] || "", typeof v[4] === "string" ? v[4].slice(0, 80) : "", unit, mac];
+    const more = typeof v[7] === "string" && /^[tfyzk]*$/.test(v[7]) ? v[7] : "";
+    ING[id] = [v[0].slice(0, 80), v[1], v[2], v[3] || "", typeof v[4] === "string" ? v[4].slice(0, 80) : "", unit, mac, more];
   }
   for (const r of Array.isArray(src.recipes) ? src.recipes : []) {
     try {
@@ -33,7 +34,7 @@ function buildData(json) {
       });
       const steps = (Array.isArray(r.steps) ? r.steps : []).filter(s => typeof s === "string" && s.trim()).map(s => s.trim().slice(0, 700));
       if (!items.length || !steps.length) throw 0;
-      const flags = items.map(x => ING[x.id][3]).join("");
+      const flags = [...new Set(items.map(x => ING[x.id][3] + ING[x.id][7]).join(""))].join("");
       const tags = new Set(String(r.tags || "").split(/\s(?=[A-Z]|hp\b|lc\b|sc\b|ip\b|af\b|oven\b)/).map(s => s.trim()).filter(Boolean));
       const proteins = Object.keys(PROTEINS).filter(p => items.some(x => PROTEINS[p].includes(x.id)));
       /* Estimated macros for one serving */

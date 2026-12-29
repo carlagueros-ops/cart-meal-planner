@@ -46,6 +46,8 @@ a{color:var(--go);overflow-wrap:anywhere}
 html,body{overscroll-behavior-x:none}
 #out{overflow-x:clip}
 .dish{touch-action:pan-y pinch-zoom;background:var(--bg)}
+.hint{display:block;margin-top:.35rem;color:var(--go)}
+.hint:empty{display:none}
 .dish.dragging{user-select:none;-webkit-user-select:none}
 .dish.arrive{animation:arrive .45s ease-out}
 @keyframes arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
@@ -85,7 +87,7 @@ dialog p{margin:0 0 1rem}
 <label class="check"><input id="dessert" type="checkbox">Add a cheap dessert if it’s still in budget</label>
 <label>Already have (pantry, fridge, freezer)<input id="pantry" placeholder="Rice, onions, frozen chicken…"></label>
 <label class="ai">Add from a photo of your fridge or pantry (uses AI)<input id="photo" type="file" accept="image/*" multiple></label>
-<label>Foods to skip or must-haves<input id="notes" placeholder="No mushrooms, must have rice"></label>
+<label>Must-haves and foods to skip<input id="notes" placeholder="Chicken, rice, no mushrooms"><span class="hint" id="notesHint"></span></label>
 <button id="goai" class="ghost ai" type="button">Ask AI for a cheaper idea</button>
 <p class="note" id="status">Prices and macros are rough estimates, so check prices in the store’s app.</p>
 <section id="out"></section>
@@ -204,35 +206,96 @@ document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest
 /* ---------- Matching ---------- */
 const FLAG_WORDS={dairy:"d",milk:"d",egg:"e",eggs:"e",gluten:"g",wheat:"g",peanut:"n",peanuts:"n",nut:"nt",nuts:"nt","tree nut":"t","tree nuts":"t",shellfish:"s",shrimp:"s",fish:"f",soy:"y",sesame:"z",coconut:"k"};
 /* Exclude chips: allergen letters from the recipe list, or specific ingredients */
+const SPICY_IDS=["gochujang","chipotle","buffalo","redcurry","greencurry","sriracha","jalapeno"];
+const SPICY_NAME=/\b(hot|spicy|nashville|vindaloo|kung pao|general tso|firecracker|diablo|jerk)\b/i;
+const isSpicy=r=>r.items.some(x=>SPICY_IDS.includes(x.id))||SPICY_NAME.test(r.name);
 const EXCLUDE_FLAGS={"Peanuts":"n","Tree nuts":"t","Shellfish":"s","Fish":"f","Dairy":"d","Eggs":"e","Gluten":"g","Soy":"y","Sesame":"z","Coconut":"k"};
-const EXCLUDE_IDS={"Mushrooms":["mushrooms","creamsoup"],"Spicy":["gochujang","chipotle","buffalo","redcurry"]};
+const EXCLUDE_IDS={"Mushrooms":["mushrooms","creamsoup"]};
 const CONTAINS={d:"milk",e:"eggs",g:"wheat (gluten)",n:"peanuts",t:"tree nuts",s:"shellfish",f:"fish",y:"soy",z:"sesame",k:"coconut"};
 function excluded(r,p){
   for(const [chip,f] of Object.entries(EXCLUDE_FLAGS))if(p.picks.has(chip)&&r.flags.includes(f))return true;
   for(const [chip,ids] of Object.entries(EXCLUDE_IDS))if(p.picks.has(chip)&&r.items.some(x=>ids.includes(x.id)))return true;
+  if(p.picks.has("Spicy")&&isSpicy(r))return true;
   return false;
 }
 function containsText(r){const c=Object.keys(CONTAINS).filter(k=>r.flags.includes(k)).map(k=>CONTAINS[k]);return c.length?"Usually contains "+c.join(", ")+".":"No common allergens in the usual brands."}
-const NAMED={chicken:["chicken","chickenbreast","rotisserie"],turkey:["groundturkey"],beef:["groundbeef","meatballs","chuck","roundroast"],cheese:["cheese","mozz","parmesan","feta","ricotta"],beans:["blackbeans","pintos","kidney"],rice:["rice"],pasta:["pasta","eggnoodles","tortellini","noodles"],noodles:["pasta","eggnoodles","noodles"],spicy:["gochujang","curry","buffalo","chipotle"]};
+/* Must-haves and foods to skip, in plain words: "chicken, rice, no mushrooms".
+   A word on its own is a must-have; "no", "without", "skip" and the like mark foods to skip.
+   Every must-have has to be in the dish; "or" gives choices ("chicken or turkey"). */
+const NAMED={chicken:["chicken","chickenbreast","rotisserie"],"chicken breast":["chickenbreast"],"chicken thigh":["chicken"],
+  turkey:["groundturkey"],"ground turkey":["groundturkey"],beef:["groundbeef","meatballs","chuck","roundroast","sirloin"],
+  "ground beef":["groundbeef"],hamburger:["groundbeef"],steak:["sirloin"],
+  cheese:["cheese","mozz","parmesan","feta","ricotta","creamcheese","alfredo","tortellini","ravioli"],
+  bean:["blackbeans","pintos","kidney","refried","chickpeas"],rice:["rice"],potato:["potatoes"],"sweet potato":["sweetpot"],
+  tomato:["tomato","cannedtom","rotel","tomatopaste","marinara","salsa","ketchup"]};
+const KINDS={bowl:r=>r.type==="bowl",pasta:r=>r.type==="pasta",spicy:isSpicy,
+  noodle:r=>r.items.some(x=>["eggnoodles","noodles","ramen"].includes(x.id))||/noodle|lo mein|ramen|yakisoba/i.test(r.name),
+  "instant pot":r=>r.tags.has("ip"),"slow cooker":r=>r.tags.has("sc"),crockpot:r=>r.tags.has("sc"),"crock pot":r=>r.tags.has("sc"),
+  "air fryer":r=>r.tags.has("af"),oven:r=>r.tags.has("oven"),"low carb":r=>r.tags.has("lc"),"high protein":r=>r.tags.has("hp")};
+const singular=w=>w.replace(/ies$/,"y").replace(/(o|ch|sh)es$/,"$1").replace(/([^su])s$/,"$1");
 function readNotes(text){
-  const skip=[],must=[];
-  for(let part of text.toLowerCase().split(/,|;|\band\b|\./)){
-    part=part.trim();if(!part)continue;
-    let list=skip;
-    const m=part.match(/^(must have|must-have|must|want|need|include|with|love)\s+/);
-    if(m){list=must;part=part.slice(m[0].length)}
-    else part=part.replace(/^(no|skip|without|hate|avoid|allergic to|not|don'?t like|dislike)\s+/,"");
-    part=part.replace(/^(any|the|a)\s+/,"").trim();
-    if(part)list.push(part);
+  const must=[],skip=[];
+  for(const clause of text.toLowerCase().replace(/[“”"!?()]/g," ").split(/[,;.\n]|\bbut\b/)){
+    for(let part of clause.split(/\s+(?=(?:no|without|not|except|minus|skip|avoid)\s)/)){
+      part=part.trim();if(!part)continue;
+      let neg=false,m=part.match(/^(no|skip|without|hate|avoid|allergic to|not|don'?t like|dislike|except|minus|leave out|nothing with)\s+/);
+      if(m){neg=true;part=part.slice(m[0].length)}
+      else if((m=part.match(/^(must haves?|must-haves?|must have|must include|must|wants?|needs?|include|has|have|with|love|only)\s*:?\s+/)))part=part.slice(m[0].length);
+      for(const t of part.split(/\band\b|&|\+|\bwith\b/)){
+        const alts=t.split(/\bor\b|\//).map(x=>x.replace(/^\s*(any|the|a|an|some)\s+/,"").replace(/\s+/g," ").trim()).filter(Boolean);
+        if(!alts.length)continue;
+        if(neg)skip.push(...alts);else must.push(alts);
+      }
+    }
   }
-  return {skip,must};
+  return {must,skip};
 }
 function wordHits(word,r){
-  const w=word.replace(/s$/,"");
-  const f=FLAG_WORDS[word]||FLAG_WORDS[w];if(f)return [...f].some(ch=>r.flags.includes(ch));
-  const ids=NAMED[word]||NAMED[w];if(ids)return r.items.some(x=>ids.includes(x.id));
-  if(w.length<3)return false;
-  return r.name.toLowerCase().includes(w)||r.items.some(x=>ING[x.id][0].toLowerCase().includes(w));
+  const s=singular(word);
+  for(const k of [word,s]){
+    const f=FLAG_WORDS[k];if(f)return [...f].some(ch=>r.flags.includes(ch));
+    if(NAMED[k])return r.items.some(x=>NAMED[k].includes(x.id));
+    if(KINDS[k])return KINDS[k](r);
+    const cu=groups.Cuisine.find(c=>c.toLowerCase()===k);if(cu)return r.tags.has(cu);
+  }
+  const name=r.name.toLowerCase();
+  return [word,s].some(k=>k.length>=3&&(name.includes(k)||r.items.some(x=>{const g=ING[x.id];return g[0].toLowerCase().includes(k)||(g[4]||"").split(",").some(w=>w.trim()===k)})));
+}
+const STOP=new Set(["a","an","the","some","any","of","in","on","for","please","i","want","like","only","dish","dishes","meal","meals","food","foods","recipe","recipes"]);
+/* A food word: a protein, an ingredient, a cuisine, an allergen or a kind of dish */
+function isFood(w){
+  const s=singular(w);
+  if([w,s].some(k=>FLAG_WORDS[k]||NAMED[k]||KINDS[k]||groups.Cuisine.some(c=>c.toLowerCase()===k)))return true;
+  return Object.values(ING).some(g=>{const b=g[0].replace(/\s*\(.*\)/,"").toLowerCase();return b===w||b===s||singular(b.split(" ").pop())===s||(g[4]||"").split(",").some(x=>x.trim()===w||x.trim()===s)});
+}
+/* Keep the words that are in some recipe. Food words typed together mean all of them
+   ("chicken rice" = chicken and rice), unless together they name a dish ("egg roll"). */
+function sortTerms(groups_,pool,skipping){
+  const used=[],missing=[];
+  for(const g of groups_){
+    const words=g.length===1?g[0].split(" ").filter(w=>!STOP.has(w)):[];
+    const phrase=pool.some(r=>g.some(w=>wordHits(w,r)));
+    if(words.length>1&&!NAMED[g[0]]&&!KINDS[g[0]]&&words.every(isFood)&&(skipping||!phrase||pool.some(r=>words.every(w=>wordHits(w,r))))){for(const w of words)used.push([w]);continue}
+    if(phrase){used.push(g);continue}
+    const hit=words.filter(w=>pool.some(r=>wordHits(w,r)));
+    if(hit.length){for(const w of hit)used.push([w]);for(const w of words)if(!hit.includes(w))missing.push([w]);continue}
+    missing.push(g);
+  }
+  return {used,missing};
+}
+function notesInfo(text){
+  const n=readNotes(text),a=sortTerms(n.must,RECIPES.filter(r=>r.type!=="dessert")),b=sortTerms(n.skip.map(w=>[w]),RECIPES,true);
+  n.mustUsed=a.used;n.mustMissing=a.missing;n.skipUsed=b.used.map(g=>g[0]);n.skipMissing=b.missing.map(g=>g[0]);
+  return n;
+}
+const listJoin=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+function notesLine(n){
+  const q=w=>"“"+w+"”",out=[],show=w=>groups.Cuisine.find(c=>c.toLowerCase()===w)||w;
+  if(n.mustUsed.length)out.push("Only dishes with "+listJoin(n.mustUsed.map(g=>g.map(show).join(" or ")))+".");
+  if(n.skipUsed.length)out.push("Skipping anything with "+listJoin(n.skipUsed.map(show))+".");
+  if(n.mustMissing.length)out.push("No dish has "+listJoin(n.mustMissing.map(g=>q(g.join(" or "))))+", so that’s not used.");
+  if(n.skipMissing.length)out.push("No recipe has "+listJoin(n.skipMissing.map(q))+" anyway.");
+  return out.join(" ");
 }
 const baseName=id=>ING[id][0].replace(/\s*\(.*\)/,"");
 function inPantry(id,pantry){
@@ -243,7 +306,7 @@ function inPantry(id,pantry){
 }
 function prefs(){
   const b=+$("budget").value;
-  const p={servings:Math.round(+$("servings").value),budget:b>0?b:Infinity,store:$("store").value,picks:picked(),notes:readNotes($("notes").value),pantry:$("pantry").value.toLowerCase(),dessert:$("dessert").checked};
+  const p={servings:Math.round(+$("servings").value),budget:b>0?b:Infinity,store:$("store").value,picks:picked(),notes:notesInfo($("notes").value),pantry:$("pantry").value.toLowerCase(),dessert:$("dessert").checked};
   p.mult=storeMult(p.store);return p;
 }
 function dietOk(r,p,main){
@@ -266,11 +329,11 @@ function fitsMain(r,p){
   if(app.length&&!app.some(([,t])=>r.tags.has(t)))return false;
   if(!ovenOk(r,p))return false;
   if(pk.has("Freezer-friendly")&&!r.freezes)return false;
-  if(p.notes.skip.some(w=>wordHits(w,r)))return false;
-  if(p.notes.must.length&&!p.notes.must.some(w=>wordHits(w,r)))return false;
+  if(p.notes.skipUsed.some(w=>wordHits(w,r)))return false;
+  if(!p.notes.mustUsed.every(g=>g.some(w=>wordHits(w,r))))return false;
   return true;
 }
-const fitsDessert=(r,p)=>r.type==="dessert"&&dietOk(r,p,false)&&ovenOk(r,p)&&!p.notes.skip.some(w=>wordHits(w,r));
+const fitsDessert=(r,p)=>r.type==="dessert"&&dietOk(r,p,false)&&ovenOk(r,p)&&!p.notes.skipUsed.some(w=>wordHits(w,r));
 
 /* ---------- Cost: whole packages, minus what's at home ---------- */
 function shop(parts,p){
@@ -446,6 +509,7 @@ function aiCard(idea,p){
 function render(){nowShown=new Set();renderList();prevShown=nowShown;arriving=false}
 function renderList(){
   const out=$("out"),p=prefs();out.textContent="";
+  $("notesHint").textContent=notesLine(p.notes);
   if(!(p.servings>=1&&p.servings<=60)){out.append(el("p","note","Enter how many servings to make, 1 to 60."));return}
   const all=compute(p),list=all.filter(m=>!hiddenIds.has(m.r.id)),gone=all.length-list.length,ok=list.filter(m=>m.s.total<=p.budget+1e-9),over=list.filter(m=>m.s.total>p.budget+1e-9);
   out.append(el("h2",null,`Cheapest ${p.servings} servings at ${p.store==="Other store"?"your store":p.store}`));

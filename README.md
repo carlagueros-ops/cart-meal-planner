@@ -10,6 +10,10 @@ and 37 cheap desserts. Swipe a dish sideways to hide it and the next-cheapest on
 moves up to take its place. **Undo** brings it back, and **Bring back hidden dishes**
 at the bottom of the list brings them all back. Hidden dishes stay hidden until then.
 
+Type must-haves and foods to skip in plain words, like `chicken, rice, no mushrooms`
+or `chicken or turkey`. A food on its own is a must-have, and every must-have has to
+be in the dish. The line under the box shows what the app understood.
+
 ## Install (first time only)
 
 1. On your phone, open the **Releases** page of this repo and tap **bulk-mania.apk**.

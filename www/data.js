@@ -8,7 +8,7 @@ const DIET_OK = {
 const PROTEINS = {
   "Chicken": ["chicken", "chickenbreast", "rotisserie"],
   "Ground turkey": ["groundturkey"],
-  "Beef": ["groundbeef", "meatballs", "chuck", "roundroast"]
+  "Beef": ["groundbeef", "meatballs", "chuck", "roundroast", "sirloin"]
 };
 const num = (x, lo, hi) => typeof x === "number" && isFinite(x) && x >= lo && x <= hi;
 function buildData(json) {

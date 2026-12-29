@@ -58,19 +58,19 @@ jobs:
           ./gradlew assembleDebug --no-daemon
 
       - name: Rename the APK
-        run: cp android/app/build/outputs/apk/debug/app-debug.apk cart-meal-planner.apk
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk bulk-mania.apk
 
       - uses: actions/upload-artifact@v4
         with:
-          name: cart-meal-planner-apk
-          path: cart-meal-planner.apk
+          name: bulk-mania-apk
+          path: bulk-mania.apk
 
       - name: Publish as the "latest" release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest cart-meal-planner.apk --title "Latest APK" --notes "Version ${{ github.run_number }}. You only need this for a first install: the app updates itself after that. Tap cart-meal-planner.apk below to download."
+          gh release create latest bulk-mania.apk --title "Latest APK" --notes "Version ${{ github.run_number }}. You only need this for a first install: the app updates itself after that. Tap bulk-mania.apk below to download."
 
       - name: Publish the app pages, for the app's self-update
         env:

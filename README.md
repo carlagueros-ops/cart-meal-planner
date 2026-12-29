@@ -1,16 +1,18 @@
-# Cart Meal Planner (Android)
+# Bulk Mania (Android)
 
-Enter a budget, a store, how many people and days, and get meals with a priced
-grocery list. Free, from a built-in recipe list. AI is optional.
+Cheap bulk meal prep. Pick how many servings, your budget and your store, and see
+which bowl and pasta dishes cost the least to make, with a shopping list, amounts
+for the batch, steps, storage tips and estimated macros. It can add a cheap dessert
+when the batch still fits the budget. Free, from a built-in recipe list. AI is optional.
 
 ## Install (first time only)
 
-1. On your phone, open the **Releases** page of this repo and tap **cart-meal-planner.apk**.
+1. On your phone, open the **Releases** page of this repo and tap **bulk-mania.apk**.
 2. Open it and allow installs from your browser or Files when Android asks.
 3. Tap **Install**. Play Protect may warn about an unknown app, which is normal
    for an app you built yourself.
 
-If an older Cart Meal Planner is already on the phone and Android says the app
+If an older version (Cart Meal Planner or Bulk Mania) is already on the phone and Android says the app
 isn't installed, uninstall the old one first (long-press its icon > Uninstall).
 Each APK build is signed with a new throwaway key, so a new APK can't install
 over an old one. You'll rarely need one, because the app updates itself.
@@ -35,16 +37,21 @@ You only need a new APK if the app says **The newest version needs a new APK**.
 Edit `recipes.json` on GitHub and commit. Each recipe is one line:
 
 ```json
-{"id":"my-chili","name":"My chili","meals":"d","minutes":45,"tags":"American Soups sc","ingredients":"groundbeef:0.5 kidney cannedtom onion:0.5","steps":["First step.","Second step."]}
+{"id":"my-chili-bowls","name":"My chili bowls","type":"bowl","minutes":45,"tags":"American sc ip","ingredients":"groundbeef:0.5 kidney cannedtom onion:0.5 rice","steps":["First step.","Second step."],"keeps":4,"freezes":true}
 ```
 
 - `id`: unique, lowercase letters, numbers and dashes.
-- `meals`: `b` breakfast, `l` lunch, `d` dinner, or several like `ld`.
-- `tags`: a cuisine and cravings as named in the app, plus `hp` high protein,
-  `lc` low carb, `sc` slow cooker, `af` air fryer, `mw` microwave, `oven`.
+- `type`: `bowl`, `pasta` or `dessert`.
+- `tags`: a cuisine as named in the app, plus `hp` high protein, `lc` low carb,
+  `sc` slow cooker, `ip` Instant Pot, `af` air fryer, `oven` needs an oven.
+- `keeps`: days in the fridge. `freezes`: `true` or `false`.
+- `source` (optional): `{"name": "Site", "url": "https://..."}` to credit the recipe
+  a dish is based on.
 - `ingredients`: ids from the `ingredients` list, each with servings per person
   (`:0.5` is half a serving, no number means 1). Add a new ingredient there as
-  `"id": ["Name (size)", package price, servings per package, flags, pantry words]`.
+  `"id": ["Name (size)", package price, servings per package, flags, pantry words,
+  [amount in a package, unit], [calories, protein, carbs, fat in the whole package]]`.
+  The unit is used for the batch amounts and the nutrition for the macros.
   Flags: `m` meat or fish, `s` seafood, `c` chicken, `d` dairy, `e` egg,
   `g` gluten, `n` peanut. The diet filters depend on them.
 

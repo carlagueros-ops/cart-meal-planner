@@ -173,7 +173,7 @@ def arm(ink=""):
     return "\n".join(o)
 
 def fist():
-    """A big fist resting on the ground: four fingers in front (index nearest the middle), thumb across them."""
+    """A big fist resting on the ground, palm toward us: four fingers in front, the thumb across them from the outside."""
     o = []
     body = "M150,816 C140,836 142,868 160,884 C186,898 276,900 306,884 C324,872 328,840 314,814 C300,794 262,786 230,790 C196,794 164,800 150,816 Z"
     o.append(f'<path d="{body}" fill="{SKIN}" stroke="{O}" stroke-width="{W}" stroke-linejoin="round"/>')
@@ -188,7 +188,9 @@ def fist():
     o.append(f'<g style="mix-blend-mode:multiply">{sliver((244, 850), (326, 840), (284, 858), 5, M1)}</g>')
     o.append(lens((250, 822), (318, 812), (284, 808), 3, HI1))
     o.append(f'<path d="M236,830 C230,838 234,848 244,848 L256,846 C260,838 258,830 252,826 Z" fill="{NAIL}" stroke="{O}" stroke-width="3.5" stroke-linejoin="round"/>')
-    return "\n".join(o)
+    # Drawn with the thumb on the inside, then flipped about the fist's middle (x 234):
+    # palm toward us and hanging down, the thumb sits on the outside with the index finger next to it.
+    return '<g transform="translate(468,0) scale(-1,1)">' + "\n".join(o) + "</g>"
 
 def star(cx, cy, r, fill):
     pts = []

@@ -19,6 +19,8 @@ label{display:block;margin-bottom:1rem;font-size:.875rem;color:var(--mute)}
 input,select{display:block;width:100%;font:inherit;font-size:1rem;padding:.4rem 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:var(--ink);accent-color:var(--go)}
 input:focus-visible,select:focus-visible{outline:2px solid var(--go);outline-offset:2px}
 .two{display:grid;grid-template-columns:1fr 1fr;column-gap:1.25rem}
+.budget b{color:var(--ink);font-size:1.05rem;margin-left:.25rem;font-variant-numeric:tabular-nums}
+input[type=range]{padding:0;border:0;height:2.25rem;margin-top:.25rem;cursor:pointer}
 details.box{border-block:1px solid var(--line);padding:.75rem 0;margin:.25rem 0 1.25rem}
 summary{cursor:pointer}
 fieldset{border:0;padding:0;margin:1rem 0 0}
@@ -69,9 +71,9 @@ dialog p{margin:0 0 1rem}
 <p class="sub">Cheap bulk meal prep: bowls and pasta, cheapest first.</p>
 <div class="two">
 <label>Servings<input id="servings" type="number" min="1" max="60" inputmode="numeric" value="8"></label>
-<label>Budget ($)<input id="budget" type="number" min="1" inputmode="decimal" value="25"></label>
-</div>
 <label>Store<select id="store"></select></label>
+</div>
+<label class="budget">Budget for the batch <b id="budgetVal">$50</b><input id="budget" type="range" min="20" max="100" step="5" value="50" aria-describedby="budgetVal"></label>
 <details class="box"><summary>Bowls or pasta, protein, cuisine, diet and cooking</summary><div id="picks"></div></details>
 <label class="check"><input id="dessert" type="checkbox">Add a cheap dessert if it’s still in budget</label>
 <label>Already have (pantry, fridge, freezer)<input id="pantry" placeholder="Rice, onions, frozen chicken…"></label>
@@ -158,6 +160,12 @@ const storeMult=s=>{const m=STORES.find(x=>x[0]===s);return m?m[1]:1};
   $(k).addEventListener("input",()=>{store_.set(k,$(k).value);if(k==="apikey")keyState();else later()});
   $(k).addEventListener("change",()=>store_.set(k,$(k).value));
 });
+{ /* Budget slider: $20 to $100 in $5 steps */
+  const b=$("budget"),v=Math.min(100,Math.max(20,Math.round((+store_.get("budget")||50)/5)*5));
+  b.value=v;store_.set("budget",String(v));
+  const show=()=>{$("budgetVal").textContent="$"+b.value};show();
+  b.addEventListener("input",show);
+}
 $("dessert").checked=store_.get("dessert")==="1";
 $("dessert").onchange=()=>{store_.set("dessert",$("dessert").checked?"1":"0");render()};
 function keyState(){document.body.classList.toggle("haskey",!!$("apikey").value.trim())}

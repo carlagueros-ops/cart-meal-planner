@@ -5,8 +5,11 @@ which bowl and pasta dishes cost the least to make, with a shopping list, amount
 for the batch, steps, storage tips and estimated macros. Free, from a built-in recipe
 list. AI is optional.
 
-About 340 dishes (bowls, pasta and noodles, all with chicken, ground turkey or beef),
-including Chipotle-style burrito bowls, bibimbap and katsu curry. Swipe a dish sideways to hide it and the next-cheapest one
+About 425 dishes (bowls, pasta and noodles, with chicken, ground turkey, beef or pork),
+including Chipotle-style burrito bowls, bibimbap, katsu curry and 81 bowls from the blogs on
+[Punchfork's bowl list](https://www.punchfork.com/recipes/bowl), each made the way the original
+recipe makes it and linked back to it. Tap **Pork** under Protein to see only pork dishes, or
+type `no pork` (and `no bacon`) in the must-haves box to leave pork out. Swipe a dish sideways to hide it and the next-cheapest one
 moves up to take its place. **Undo** brings it back, and **Bring back hidden dishes**
 at the bottom of the list brings them all back. Hidden dishes stay hidden until then.
 
@@ -98,7 +101,9 @@ recipes for AI meals. The app asks before every AI use and shows the cost.
 
 - `www/`: the app pages (`index.html`, `data.js`, `updater.js`).
 - `recipes.json`: recipes and prices, built by `scripts/build_recipes.py`, `scripts/more_recipes.py`
-  and `scripts/new_bowls.py` (burrito bowls, bibimbap, katsu curry).
+  and `scripts/new_bowls.py` (burrito bowls, bibimbap, katsu curry), and
+  `scripts/punchfork_bowls.py` (the Punchfork bowls: original amounts per serving, steps in our
+  own words, a link to each original).
 - `scripts/`: build checks and publishing.
 - `icon/`: the logo. `python3 icon/art.py` draws the chicken and the Android icon and launch
   screen layers, and `node icon/render.mjs` turns those into the PNGs in `icon/android/res`,

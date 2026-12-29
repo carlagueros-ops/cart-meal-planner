@@ -320,7 +320,7 @@ function keyState(){document.body.classList.toggle("haskey",!!$("apikey").value.
 keyState();
 const groups={
   "Type":["Bowls","Pasta & noodles"],
-  "Protein":["Chicken","Ground turkey","Beef"],
+  "Protein":["Chicken","Ground turkey","Beef","Pork"],
   "Exclude":["Peanuts","Tree nuts","Shellfish","Fish","Dairy","Eggs","Gluten","Soy","Sesame","Coconut","Mushrooms","Spicy"],
   "Cuisine":["Italian","Mexican","Asian","American","Indian","Japanese","Thai","Greek","Southern","Korean","Mediterranean"],
   "Diet":["High protein","Low carb"],
@@ -361,9 +361,10 @@ function containsText(r){const c=Object.keys(CONTAINS).filter(k=>r.flags.include
 /* Must-haves and foods to skip, in plain words: "chicken, rice, no mushrooms".
    A word on its own is a must-have; "no", "without", "skip" and the like mark foods to skip.
    Every must-have has to be in the dish; "or" gives choices ("chicken or turkey"). */
-const NAMED={chicken:["chicken","chickenbreast","rotisserie"],"chicken breast":["chickenbreast"],"chicken thigh":["chicken"],
-  turkey:["groundturkey"],"ground turkey":["groundturkey"],beef:["groundbeef","meatballs","chuck","roundroast","sirloin"],
-  "ground beef":["groundbeef"],hamburger:["groundbeef"],steak:["sirloin"],
+const NAMED={chicken:["chicken","chickenbreast","rotisserie","groundchicken"],"chicken breast":["chickenbreast"],"chicken thigh":["chicken"],"ground chicken":["groundchicken"],
+  turkey:["groundturkey"],"ground turkey":["groundturkey"],beef:["groundbeef","meatballs","chuck","roundroast","sirloin","flank","ribeye","brisket"],
+  pork:["pork","groundpork","porkshoulder","porksirloin"],"ground pork":["groundpork"],bacon:["bacon"],brisket:["brisket"],
+  "ground beef":["groundbeef"],hamburger:["groundbeef"],steak:["sirloin","flank","ribeye"],
   cheese:["cheese","mozz","parmesan","feta","ricotta","creamcheese","alfredo","tortellini","ravioli","quesofresco"],
   bean:["blackbeans","pintos","kidney","refried","chickpeas"],rice:["rice","brownrice"],"brown rice":["brownrice"],potato:["potatoes"],"sweet potato":["sweetpot"],
   tomato:["tomato","cannedtom","rotel","tomatopaste","marinara","salsa","ketchup"]};
@@ -495,14 +496,14 @@ function compute(p){
 }
 
 /* ---------- Amounts for the batch ---------- */
-const COUNTED=/^(avocados|jalapeños|biscuits|rolls|wafers|sheets|eggs|onions|cloves|peppers|tomatoes|hearts|cucumber|stalks|zucchini|lemons|limes|sweet potatoes|apples|bananas|tortillas|meatballs|marshmallows|fillets|bay leaves)$/;
+const COUNTED=/^(avocados|jalapeños|biscuits|rolls|wafers|sheets|eggs|onions|cloves|peppers|tomatoes|hearts|cucumber|stalks|zucchini|lemons|limes|sweet potatoes|apples|bananas|tortillas|meatballs|marshmallows|fillets|bay leaves|poblanos|serranos|slices|ears|radishes|beets|shallots|plantains|wrappers|squash|pineapple|baby bok choy)$/;
 function quarter(x){
   const w=Math.floor(x+1e-9),r=x-w,f=r<.125?"":r<.375?"¼":r<.625?"½":r<.875?"¾":"";
   const whole=r>=.875?w+1:w;
   return (whole?String(whole):"")+f||"¼";
 }
-function single(u){return({tomatoes:"tomato","sweet potatoes":"sweet potato","cups dry":"cup dry","bay leaves":"bay leaf"})[u]||(/s$/.test(u)&&!/^(oz|lb|tbsp)$/.test(u)?u.slice(0,-1):u)}
-function plural(u){return({can:"cans",box:"boxes",packet:"packets",head:"heads",bunch:"bunches",chicken:"chickens",cucumber:"cucumbers",cup:"cups"})[u]||u}
+function single(u){return({tomatoes:"tomato","sweet potatoes":"sweet potato","cups dry":"cup dry","bay leaves":"bay leaf",radishes:"radish"})[u]||(/s$/.test(u)&&!/^(oz|lb|tbsp)$/.test(u)?u.slice(0,-1):u)}
+function plural(u){return({can:"cans",box:"boxes",packet:"packets",head:"heads",bunch:"bunches",chicken:"chickens",cucumber:"cucumbers",cup:"cups",jar:"jars",pineapple:"pineapples"})[u]||u}
 function amountText(id,q){
   const [name,,per,,,unit]=ING[id],base=baseName(id),frac=q/per;
   if(!unit)return `${base}: ${quarter(frac)} ${frac>1.12?"packages":"package"}`;
@@ -510,6 +511,9 @@ function amountText(id,q){
   if(COUNTED.test(u)){const n=Math.max(1,Math.ceil(x-.05));return `${base}: ${n} ${n===1?single(u):plural(u)}`}
   if(u==="oz"&&x>=16){x/=16;u="lb"}
   if(u==="tbsp"&&x>=12){x/=16;u="cups"}
+  /* Small amounts from a package sold by the cup read better in spoons */
+  if((u==="cups"||u==="cup")&&x<.22){x*=16;u="tbsp"}
+  if(u==="tbsp"&&x<.9){x*=3;u="tsp"}
   const shown=x>=10?String(Math.round(x)):quarter(x);
   const one=x<=1.12&&shown!=="1¼";
   return `${base}: ${x>=10||u==="oz"||u==="lb"?"about ":""}${shown} ${one?single(u):plural(u)}`;
@@ -716,7 +720,7 @@ $("goai").onclick=async()=>{
   if(!await ask("Finding an AI dish idea",[1300,1500]))return;
   $("goai").disabled=true;$("status").textContent="Asking AI for a cheaper idea…";
   try{
-    const res=await callClaude(`Suggest ONE bowl meal or pasta dish to batch-cook ${p.servings} servings for meal prep, as cheaply as possible${isFinite(p.budget)?`, within $${p.budget} total`:""}. Store: ${p.store==="Other store"?"a typical US grocery store":p.store}. The protein must be chicken, ground turkey or beef. ${(()=>{const x=groups.Exclude.filter(c=>p.picks.has(c));return x.length?`It must not contain any: ${x.join(", ")} (check every ingredient, including sauces). `:""})()}Other preferences (follow strictly): ${[...p.picks].filter(c=>!groups.Exclude.includes(c)).join(", ")||"none"}. Notes: ${$("notes").value||"none"}. Already at home (don't buy): ${$("pantry").value||"nothing listed"}. Assume salt, pepper, oil and basic spices are at home. Price whole packages as sold, at typical prices for this store. Steps must give safe cooking temperatures for meat.
+    const res=await callClaude(`Suggest ONE bowl meal or pasta dish to batch-cook ${p.servings} servings for meal prep, as cheaply as possible${isFinite(p.budget)?`, within $${p.budget} total`:""}. Store: ${p.store==="Other store"?"a typical US grocery store":p.store}. The protein must be chicken, ground turkey, beef or pork. ${(()=>{const x=groups.Exclude.filter(c=>p.picks.has(c));return x.length?`It must not contain any: ${x.join(", ")} (check every ingredient, including sauces). `:""})()}Other preferences (follow strictly): ${[...p.picks].filter(c=>!groups.Exclude.includes(c)).join(", ")||"none"}. Notes: ${$("notes").value||"none"}. Already at home (don't buy): ${$("pantry").value||"nothing listed"}. Assume salt, pepper, oil and basic spices are at home. Price whole packages as sold, at typical prices for this store. Steps must give safe cooking temperatures for meat.
 Reply with JSON only: {"name":"","type":"bowl or pasta","minutes":0,"shopping":[{"item":"","price":0}],"amounts":["ingredient: amount for the whole batch"],"steps":[""],"keepsDays":4,"freezes":true,"perServing":{"calories":0,"protein":0,"carbs":0,"fat":0}}`);
     const j=parseJSON(res.text);
     if(!j.name||!Array.isArray(j.shopping)||!Array.isArray(j.steps))throw 0;

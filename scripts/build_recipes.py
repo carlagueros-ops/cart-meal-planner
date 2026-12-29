@@ -4,6 +4,7 @@ import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import more_recipes
 import new_bowls
+import punchfork_bowls
 
 # id: [name, package price, servings per package, flags, extra pantry words, [amount per package, unit]]
 ING = {
@@ -561,6 +562,9 @@ ING.update(more_recipes.ING_ADD)
 MACROS.update(more_recipes.MACROS_ADD)
 ING.update(new_bowls.ING_ADD)
 MACROS.update(new_bowls.MACROS_ADD)
+ING.update(punchfork_bowls.ING_ADD)
+MACROS.update(punchfork_bowls.MACROS_ADD)
+PUNCHFORK = punchfork_bowls.rows(ING)
 def per_serving(ings):
     t = [0, 0, 0, 0]
     for part in ings.split():
@@ -568,12 +572,12 @@ def per_serving(ings):
         q = float(q) if q else 1.0
         for k in range(4): t[k] += q / ING[i][2] * MACROS[i][k]
     return t
-for row in more_recipes.R + new_bowls.R:
+for row in more_recipes.R + new_bowls.R + PUNCHFORK:
     if row[2] != "dessert":
         m = per_serving(row[5])
         extra = [t for t, ok in (("hp", m[1] >= 30), ("lc", m[2] <= 20)) if ok and t not in row[4].split()]
         row[4] = (row[4] + " " + " ".join(extra)).strip()
-for row in R + BARBACOA + more_recipes.R + new_bowls.R:
+for row in R + BARBACOA + more_recipes.R + new_bowls.R + PUNCHFORK:
     rid,name,typ,mins,tags,ings,steps,keeps,freezes = row[:9]
     source = row[9] if len(row) > 9 else None
     ings = tweak(rid, ings)
@@ -596,6 +600,7 @@ EXTRA = {"soy":"y","teriyaki":"y","gochujang":"y","meatballs":"y","chips":"y","b
          "currycube":"y","pesto":"t","granola":"t","coconut":"k","redcurry":"f"}
 EXTRA.update(more_recipes.EXTRA_ADD)
 EXTRA.update(new_bowls.EXTRA_ADD)
+EXTRA.update(punchfork_bowls.EXTRA_ADD)
 ing = {}
 for k,v in ING.items():
     if k in used:
@@ -608,7 +613,7 @@ about = ("Bowl and pasta dishes for bulk meal prep, with rough prices, for the B
          "Recipes: type is bowl or pasta; ingredients are ids with servings per serving (no number means 1); "
          "keeps is days in the fridge; freezes is true or false; source (optional) credits the recipe it is based on. "
          "Tags: a cuisine as named in the app, plus hp high protein, lc low carb, sc slow cooker, ip Instant Pot, af air fryer, oven needs an oven.")
-lines = ['{', '  "updated": "2026-12-29T21:30",', '  "about": ' + json.dumps(about) + ',', '  "ingredients": {']
+lines = ['{', '  "updated": "2026-12-29T23:30",', '  "about": ' + json.dumps(about) + ',', '  "ingredients": {']
 lines.append(",\n".join('    ' + json.dumps(k) + ': ' + json.dumps(v) for k,v in ing.items()))
 lines += ['  },', '  "recipes": [']
 lines.append(",\n".join('    ' + json.dumps(r, ensure_ascii=False) for r in recipes))

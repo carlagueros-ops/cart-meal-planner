@@ -6,9 +6,10 @@ const DIET_OK = {
   "Gluten-free": f => !f.includes("g")
 };
 const PROTEINS = {
-  "Chicken": ["chicken", "chickenbreast", "rotisserie"],
+  "Chicken": ["chicken", "chickenbreast", "rotisserie", "groundchicken"],
   "Ground turkey": ["groundturkey"],
-  "Beef": ["groundbeef", "meatballs", "chuck", "roundroast", "sirloin"]
+  "Beef": ["groundbeef", "meatballs", "chuck", "roundroast", "sirloin", "flank", "ribeye", "brisket"],
+  "Pork": ["pork", "groundpork", "porkshoulder", "porksirloin"]
 };
 const num = (x, lo, hi) => typeof x === "number" && isFinite(x) && x >= lo && x <= hi;
 function buildData(json) {

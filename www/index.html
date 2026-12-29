@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cart meal planner</title>
+<style>
+:root{color-scheme:light;--bg:#fff;--ink:#171a18;--mute:#6a706c;--line:#e4e7e5;--go:#17603f;--on:#fff;--bad:#a3261b}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121413;--ink:#eceeed;--mute:#9aa19d;--line:#2b302d;--go:#7fcea5;--on:#121413;--bad:#ff9a8f}}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+main{max-width:32rem;margin:auto;padding:2rem 1.25rem}
+h1{font-weight:600;font-size:1.6rem;letter-spacing:-.02em;margin:0 0 1.5rem}
+h2{font-size:1rem;font-weight:600;margin:2rem 0 .25rem}
+label{display:block;margin-bottom:1rem;font-size:.875rem;color:var(--mute)}
+input,select{display:block;width:100%;font:inherit;font-size:1rem;padding:.4rem 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:transparent;color:var(--ink);accent-color:var(--go)}
+input:focus-visible,select:focus-visible{outline:2px solid var(--go);outline-offset:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;column-gap:1.25rem}
+details{border-block:1px solid var(--line);padding:.75rem 0;margin:.5rem 0 1.25rem}
+summary{cursor:pointer}
+fieldset{border:0;padding:0;margin:1rem 0 0}
+legend{font-size:.875rem;color:var(--mute)}
+.chip{display:inline-block;margin:.35rem .35rem 0 0;color:var(--ink)}
+.chip input{position:absolute;opacity:0;width:1px}
+.chip span{display:block;padding:.25rem .75rem;border:1px solid var(--line);border-radius:2rem}
+.chip input:checked+span{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.chip input:focus-visible+span{outline:2px solid var(--go)}
+button{width:100%;font:inherit;font-weight:600;padding:.8rem;border:0;border-radius:8px;background:var(--go);color:var(--on);cursor:pointer}
+button:disabled{opacity:.5}
+#out{margin-top:1.5rem}
+.row{display:flex;justify-content:space-between;gap:1rem;padding:.55rem 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+.total{font-weight:600}
+.over{color:var(--bad)}
+p.note{color:var(--mute);font-size:.875rem}
+a{color:var(--go);overflow-wrap:anywhere}
+.meal{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;padding:.75rem 0;border-bottom:1px solid var(--line)}
+.meal span{flex:1 1 100%}
+button.small{width:auto;padding:0;font-weight:500;font-size:.875rem;background:none;color:var(--go)}
+.recipe{white-space:pre-wrap;flex-basis:100%;margin:0}
+.check{display:flex;align-items:center;gap:.5rem}
+.check input{display:inline;width:auto}
+</style></head><body><main>
+<h1>What can I eat for this much?</h1>
+<details id="settings"><summary>Settings</summary>
+<label>Anthropic API key<input id="apikey" type="password" autocomplete="off" placeholder="sk-ant-…"></label>
+<label>Model<input id="model" placeholder="claude-sonnet-5-6"></label>
+<p class="note">Your key stays on this phone. Get one at console.anthropic.com. Each plan is billed to your API account.</p>
+</details>
+<div class="two">
+<label>Budget ($)<input id="budget" type="number" min="5" inputmode="decimal" value="75"></label>
+<label>Store<input id="store" placeholder="Walmart, Aldi…"></label>
+<label>People<input id="people" type="number" min="1" value="1"></label>
+<label>Days<input id="days" type="number" min="1" max="7" value="5"></label>
+</div>
+<details><summary>Cuisine, cravings and diet</summary><div id="picks"></div></details>
+<label>What’s already in your pantry, fridge or freezer<input id="pantry" placeholder="Rice, eggs, frozen chicken…"></label>
+<label>Add from a photo of your fridge or pantry<input id="photo" type="file" accept="image/*" multiple></label>
+<label>Foods to skip or must-haves<input id="notes" placeholder="Optional"></label>
+<label class="check"><input id="live" type="checkbox">Search live prices (slower)</label>
+<label class="check"><input id="best" type="checkbox">Use well-reviewed recipes from the web (slower)</label>
+<button id="go">Make my plan</button>
+<p class="note" id="status" role="status">Prices are estimates. Check them in the store’s app before you shop.</p>
+<section id="out" hidden></section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const store_={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+/* ---- AI layer: calls the Anthropic API directly with the key saved on this phone ---- */
+const DEFAULT_MODEL="claude-sonnet-5-6";
+async function callClaude(prompt,opts={}){
+  const key=$("apikey").value.trim();
+  if(!key){$("settings").open=true;throw new Error("nokey")}
+  const content=[];
+  for(const img of (opts.images||[]))content.push({type:"image",source:{type:"base64",media_type:"image/jpeg",data:img}});
+  content.push({type:"text",text:prompt});
+  const messages=[{role:"user",content}];
+  const body={model:$("model").value.trim()||DEFAULT_MODEL,max_tokens:8000,messages};
+  if(opts.webSearch)body.tools=[{type:"web_search_20250305",name:"web_search",max_uses:5}];
+  let text="",sources=[];
+  for(let turn=0;turn<4;turn++){
+    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify(body)});
+    const data=await r.json().catch(()=>({}));
+    if(!r.ok){const m=(data.error&&data.error.message)||("HTTP "+r.status);const e=new Error(m);e.api=true;e.status=r.status;throw e}
+    for(const b of data.content||[]){
+      if(b.type==="text")text+=b.text;
+      if(b.type==="web_search_tool_result"&&Array.isArray(b.content))for(const s of b.content)if(s.url)sources.push(s.url);
+    }
+    if(data.stop_reason!=="pause_turn")break;
+    messages.push({role:"assistant",content:data.content});
+  }
+  return {text,sources:[...new Set(sources)].map(url=>({url}))};
+}
+function parseJSON(t){const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)throw new Error("nojson");return JSON.parse(t.slice(a,b+1))}
+const sample=Object.assign((p,o)=>callClaude(p,o),{
+  json:async(p,o)=>{const r=await callClaude(p+"\nReply with the JSON object only, no other text.",o);const j=parseJSON(r.text);if(!j.sources||!j.sources.length)j.sources=r.sources.map(s=>s.url);return j},
+  limits:async()=>({webSearch:true,images:true})
+});
+const ready=Promise.resolve(sample);
+function errText(e,fallback){
+  if(e&&e.message==="nokey")return "Add your Anthropic API key in Settings first.";
+  if(e&&e.status===401)return "Your API key was rejected. Check it in Settings.";
+  if(e&&e.status===429)return "Too many requests right now. Wait a minute and try again.";
+  if(e&&e.api)return "API error: "+e.message;
+  if(e instanceof TypeError)return "No connection. Check your internet and try again.";
+  return fallback;
+}
+/* Shrink photos so they fit the API size limit */
+function toJpeg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const s=Math.min(1,1568/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+    c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.85).split(",")[1])};
+  im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("img"))};im.src=u})}
+/* Open web links in the phone's browser */
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[href^='http']");if(a){e.preventDefault();window.location.href=a.href}});
+
+["budget","store","people","days","notes","pantry","apikey","model"].forEach(k=>{
+  const v=store_.get(k);if(v!==null)$(k).value=v;
+  $(k).addEventListener("input",()=>store_.set(k,$(k).value));
+});
+if(!$("apikey").value)$("settings").open=true;
+const groups={"Cuisine":["Italian","Mexican","Asian","Mediterranean","American","Indian","Japanese","Thai","Greek","Southern","Korean"],"Cravings":["Comfort food","Tacos","Pasta","Stir-fry","Soups","Bowls","Casseroles","Chicken","Seafood","Breakfast for dinner"],"Diet":["Vegetarian","Vegan","High protein","Low carb","Dairy-free","Gluten-free"],"Cooking":["30 minutes or less","Leftovers for lunch","Slow cooker","No oven","Air fryer","Microwave"]};
+for(const [name,list] of Object.entries(groups)){
+  const set=document.createElement("fieldset"),head=document.createElement("legend");head.textContent=name;set.append(head);
+  for(const item of list){
+    const l=document.createElement("label"),c=document.createElement("input"),s=document.createElement("span");
+    l.className="chip";c.type="checkbox";c.value=item;s.textContent=item;
+    c.checked=store_.get("pick:"+item)==="1";
+    c.onchange=()=>store_.set("pick:"+item,c.checked?"1":"0");
+    l.append(c,s);set.append(l);
+  }
+  $("picks").append(set);
+}
+function add(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;$("out").append(e);return e}
+function row(a,b,cls){const r=add("div","",("row "+(cls||"")));for(const t of [a,b]){const s=document.createElement("span");s.textContent=t;r.append(s)}}
+let plan,info,limit,rated=false,busy=false;
+function fill(el,text){el.textContent="";text.split(/(https?:\/\/\S+)/).forEach((p,i)=>{if(i%2){const a=document.createElement("a");a.href=p;a.textContent=p;el.append(a)}else el.append(p)})}
+function btn(text,label,fn){const b=document.createElement("button");b.type="button";b.textContent=text;b.setAttribute("aria-label",label);b.className="small";b.onclick=fn;return b}
+function render(){
+  $("out").textContent="";
+  if(plan.warning)add("p",plan.warning,"over");
+  plan.days.forEach((d,i)=>{add("h2","Day "+(i+1));
+    for(const k of ["breakfast","lunch","dinner"]){
+      const name=d[k],box=add("div","","meal"),t=document.createElement("span"),r=document.createElement("p");
+      t.textContent=k[0].toUpperCase()+k.slice(1)+": "+name;
+      d.recipes=d.recipes||{};r.className="recipe";fill(r,d.recipes[k]||"");r.hidden=true;
+      const cook=btn("How to cook","How to cook "+name,async()=>{
+        if(d.recipes[k]){r.hidden=!r.hidden;return}
+        cook.disabled=true;r.hidden=false;r.textContent="Writing the recipe…";
+        try{const sample=await ready;
+          const res=await sample(`${info} Explain how to cook "${name}" for that many people, using mainly these groceries: ${plan.items.map(x=>x.name).join(", ")}. Give ingredients with amounts, then short numbered steps with times and safe cooking temperatures for meat. Plain text, no markdown.${rated?" Search recipe sites for a well-reviewed version, base the method on it, write it in your own words and name the site.":""}`,rated?{webSearch:true}:{});
+          const src=(res.sources||[]).slice(0,3).map(s=>s.url).join("\n");
+          d.recipes[k]=res.text+(src?"\n\nSources:\n"+src:"");fill(r,d.recipes[k]);
+        }catch(e){r.textContent=errText(e,"The recipe didn’t come through. Tap again.")}
+        cook.disabled=false;
+      });
+      const x=btn("✕","Swap "+name,async()=>{
+        if(busy)return;busy=true;$("go").disabled=true;x.disabled=true;t.textContent="Finding a new "+k+"…";
+        try{const sample=await ready;
+          const res=await sample.json(`${info} Current plan: ${JSON.stringify(plan.days.map(({breakfast,lunch,dinner})=>({breakfast,lunch,dinner})))}. Current grocery list: ${JSON.stringify(plan.items)}. Replace day ${i+1} ${k} ("${name}") with a different meal, reusing groceries where possible. Return the full updated grocery list, dropping items no meal needs, within budget. JSON only: {"meal":"","items":[{"name":"","price":0}],"warning":""}`);
+          if(!res.meal||!Array.isArray(res.items))throw 0;
+          d[k]=res.meal;delete d.recipes[k];plan.items=res.items;plan.warning=res.warning;
+          $("status").textContent="Meal swapped and grocery list updated.";
+        }catch(e){$("status").textContent=errText(e,"Couldn’t swap that meal. Try again.")}
+        busy=false;$("go").disabled=false;render();save();
+      });
+      box.append(t,cook,x,r);
+    }
+  });
+  add("h2","Grocery list");
+  let sum=0;
+  const st=$("store").value.trim(),shops={walmart:"https://www.walmart.com/search?q=",target:"https://www.target.com/s?searchTerm=",kroger:"https://www.kroger.com/search?query=",aldi:"https://www.aldi.us/results?q="};
+  const key=Object.keys(shops).find(k=>st.toLowerCase().includes(k));
+  plan.items.forEach(x=>{const p=Number(x.price)||0;sum+=p;row(x.name,"$"+p.toFixed(2));
+    const a=document.createElement("a");a.textContent="Find it";a.style.marginLeft=".5rem";
+    a.href=key?shops[key]+encodeURIComponent(x.name):"https://www.google.com/search?q="+encodeURIComponent(st+" "+x.name+" price");
+    $("out").lastChild.firstChild.append(a);
+  });
+  row("Estimated total","$"+sum.toFixed(2),"total"+(sum>limit?" over":""));
+  add("p",sum>limit?"$"+(sum-limit).toFixed(2)+" over budget.":"$"+(limit-sum).toFixed(2)+" left over, before tax.","note");
+  (plan.sources||[]).filter(u=>/^https?:\/\//.test(u)).slice(0,5).forEach(u=>{const a=add("a",u);a.href=u;add("br","")});
+  $("out").hidden=false;
+}
+/* Keep the last plan so it's still there after closing the app */
+function save(){store_.set("lastPlan",JSON.stringify({plan,info,limit,rated}))}
+try{const s=JSON.parse(store_.get("lastPlan")||"null");if(s&&s.plan&&Array.isArray(s.plan.days)){({plan,info,limit,rated}=s);render();$("status").textContent="Your last plan. Tap ✕ to swap a meal."}}catch(e){}
+
+$("photo").onchange=async()=>{
+  const files=[...$("photo").files];if(!files.length)return;
+  $("photo").disabled=true;$("status").textContent="Looking at your photo…";
+  try{
+    const images=await Promise.all(files.slice(0,4).map(toJpeg));
+    const res=await sample("List the food items you can clearly identify in these photos, with rough quantities. Do not guess at hidden or unlabeled contents. Reply with only a comma-separated list, or NONE.",{images});
+    const found=res.text.trim();
+    if(/^none\.?$/i.test(found))$("status").textContent="No food identified. Try a brighter, closer photo.";
+    else{
+      $("pantry").value=[$("pantry").value,found].filter(Boolean).join(", ");
+      $("pantry").dispatchEvent(new Event("input"));
+      $("status").textContent="Added to your pantry box. Check the list and fix any mistakes.";
+    }
+  }catch(e){$("status").textContent=errText(e,"Couldn’t read that photo. Try again with a JPEG or PNG.")}
+  $("photo").disabled=false;$("photo").value="";
+};
+$("go").onclick=async()=>{
+  if(busy)return;
+  const budget=+$("budget").value,store=$("store").value.trim(),people=+$("people").value,days=+$("days").value;
+  if(!(budget>0&&store&&people>0&&days>=1&&days<=7)){$("status").textContent="Enter a budget, a store, the number of people and 1 to 7 days.";return}
+  busy=true;$("go").disabled=true;$("out").hidden=true;$("status").textContent="Building your plan. This can take a minute…";
+  try{
+    rated=$("best").checked;
+    const web=rated||$("live").checked;
+    const picks=[...document.querySelectorAll("#picks input:checked")].map(c=>c.value).join(", ")||"none";
+    const data=await sample.json(`Make a meal plan and grocery list. Store: ${store}. Total budget: $${budget}. People: ${people}. Days: ${days}. Preferences (mix the chosen cuisines; follow every diet and cooking choice strictly; if appliances are chosen, cook with those): ${picks}. Notes: ${$("notes").value||"none"}. Already at home: ${$("pantry").value||"nothing listed"}. Use these first and leave them off the grocery list unless more is needed.
+Price whole packages as sold, keep the total within budget, reuse ingredients. ${web?"Search for current prices at this store.":""} ${rated?"Search recipe sites and pick dishes with strong ratings and many reviews.":""} If the budget is too small, say so in "warning".
+Reply with JSON only: {"days":[{"breakfast":"","lunch":"","dinner":""}],"items":[{"name":"","price":0}],"warning":"","sources":["url"]}`,web?{webSearch:true}:{});
+    if(!Array.isArray(data.days)||!Array.isArray(data.items))throw 0;
+    if(!web)data.sources=[];
+    plan=data;
+    info=`Store: ${store}. Total budget: $${budget}. People: ${people}. Preferences (follow diet and cooking choices strictly; if appliances are chosen, cook with those): ${picks}. Notes: ${$("notes").value||"none"}. Already at home (use first, do not buy unless more is needed): ${$("pantry").value||"nothing listed"}.`;
+    limit=budget;render();save();
+    $("status").textContent="Tap ✕ to swap a meal. Prices are estimates.";
+  }catch(e){$("status").textContent=errText(e,"The plan didn’t come through. Wait a moment, then try again.")}
+  busy=false;$("go").disabled=false;
+};
+</script>
+</body></html>

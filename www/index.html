@@ -4,8 +4,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cart meal planner</title>
 <style>
-:root{color-scheme:light;--bg:#fff;--ink:#171a18;--mute:#6a706c;--line:#e4e7e5;--go:#17603f;--on:#fff;--bad:#a3261b}
-@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121413;--ink:#eceeed;--mute:#9aa19d;--line:#2b302d;--go:#7fcea5;--on:#121413;--bad:#ff9a8f}}
+:root{color-scheme:light;--bg:#fff;--ink:#171a18;--mute:#6a706c;--line:#e4e7e5;--go:#17603f;--on:#fff;--bad:#a3261b;--card:#f4f6f5}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121413;--ink:#eceeed;--mute:#9aa19d;--line:#2b302d;--go:#7fcea5;--on:#121413;--bad:#ff9a8f;--card:#1c201e}}
 *{box-sizing:border-box}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
@@ -27,6 +27,7 @@ legend{font-size:.875rem;color:var(--mute)}
 .chip input:focus-visible+span{outline:2px solid var(--go)}
 button{width:100%;font:inherit;font-weight:600;padding:.8rem;border:0;border-radius:8px;background:var(--go);color:var(--on);cursor:pointer}
 button:disabled{opacity:.5}
+button.ghost{background:none;color:var(--go);border:1px solid var(--line);margin-top:.5rem;font-weight:500}
 #out{margin-top:1.5rem}
 .row{display:flex;justify-content:space-between;gap:1rem;padding:.55rem 0;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
 .total{font-weight:600}
@@ -35,17 +36,18 @@ p.note{color:var(--mute);font-size:.875rem}
 a{color:var(--go);overflow-wrap:anywhere}
 .meal{display:flex;flex-wrap:wrap;gap:1rem;align-items:center;padding:.75rem 0;border-bottom:1px solid var(--line)}
 .meal span{flex:1 1 100%}
+.meal small{color:var(--mute)}
 button.small{width:auto;padding:0;font-weight:500;font-size:.875rem;background:none;color:var(--go)}
-.recipe{white-space:pre-wrap;flex-basis:100%;margin:0}
-.check{display:flex;align-items:center;gap:.5rem}
-.check input{display:inline;width:auto}
+.recipe{white-space:pre-wrap;flex-basis:100%;margin:0;background:var(--card);padding:.75rem;border-radius:8px}
+.ai{display:none}
+body.haskey .ai{display:block}
+dialog{border:0;border-radius:12px;padding:1.25rem;max-width:22rem;background:var(--bg);color:var(--ink);box-shadow:0 8px 40px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog p{margin:0 0 1rem}
+.btns{display:flex;gap:.75rem}
+.btns button{flex:1}
 </style></head><body><main>
 <h1>What can I eat for this much?</h1>
-<details id="settings"><summary>Settings</summary>
-<label>Anthropic API key<input id="apikey" type="password" autocomplete="off" placeholder="sk-ant-…"></label>
-<label>Model<input id="model" placeholder="claude-sonnet-5-6"></label>
-<p class="note">Your key stays on this phone. Get one at console.anthropic.com. Each plan is billed to your API account.</p>
-</details>
 <div class="two">
 <label>Budget ($)<input id="budget" type="number" min="5" inputmode="decimal" value="75"></label>
 <label>Store<input id="store" placeholder="Walmart, Aldi…"></label>
@@ -54,70 +56,38 @@ button.small{width:auto;padding:0;font-weight:500;font-size:.875rem;background:n
 </div>
 <details><summary>Cuisine, cravings and diet</summary><div id="picks"></div></details>
 <label>What’s already in your pantry, fridge or freezer<input id="pantry" placeholder="Rice, eggs, frozen chicken…"></label>
-<label>Add from a photo of your fridge or pantry<input id="photo" type="file" accept="image/*" multiple></label>
-<label>Foods to skip or must-haves<input id="notes" placeholder="Optional"></label>
-<label class="check"><input id="live" type="checkbox">Search live prices (slower)</label>
-<label class="check"><input id="best" type="checkbox">Use well-reviewed recipes from the web (slower)</label>
+<label class="ai">Add from a photo of your fridge or pantry (uses AI)<input id="photo" type="file" accept="image/*" multiple></label>
+<label>Foods to skip or must-haves<input id="notes" placeholder="No mushrooms, no fish, must have chicken"></label>
 <button id="go">Make my plan</button>
-<p class="note" id="status" role="status">Prices are estimates. Check them in the store’s app before you shop.</p>
+<button id="goai" class="ghost ai" type="button">Make it with AI instead</button>
+<p class="note" id="status" role="status">Free. Prices are rough estimates, so check them in the store’s app before you shop.</p>
 <section id="out" hidden></section>
+<details id="settings"><summary>AI settings (optional)</summary>
+<p class="note">The app works without this. Add an Anthropic API key to also get AI plans for unusual requests, fridge photos, and recipes for any meal. It asks you before every use and shows the cost.</p>
+<label>Anthropic API key<input id="apikey" type="password" autocomplete="off" placeholder="sk-ant-…"></label>
+<label>Model<select id="model">
+<option value="claude-haiku-5-5">Haiku 5.5 (cheapest)</option>
+<option value="claude-sonnet-5-6">Sonnet 5.6 (smarter)</option>
+</select></label>
+<p class="note" id="spent"></p>
+</details>
 </main>
+<dialog id="ask"><p id="askText"></p><div class="btns"><button id="askNo" class="ghost" type="button" style="margin:0">Cancel</button><button id="askYes" type="button">Continue</button></div></dialog>
+<script src="recipes.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const store_={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const money=n=>"$"+n.toFixed(2);
+const SLOTS=["breakfast","lunch","dinner"],CODE={breakfast:"b",lunch:"l",dinner:"d"};
 
-/* ---- AI layer: calls the Anthropic API directly with the key saved on this phone ---- */
-const DEFAULT_MODEL="claude-sonnet-5-6";
-async function callClaude(prompt,opts={}){
-  const key=$("apikey").value.trim();
-  if(!key){$("settings").open=true;throw new Error("nokey")}
-  const content=[];
-  for(const img of (opts.images||[]))content.push({type:"image",source:{type:"base64",media_type:"image/jpeg",data:img}});
-  content.push({type:"text",text:prompt});
-  const messages=[{role:"user",content}];
-  const body={model:$("model").value.trim()||DEFAULT_MODEL,max_tokens:8000,messages};
-  if(opts.webSearch)body.tools=[{type:"web_search_20250305",name:"web_search",max_uses:5}];
-  let text="",sources=[];
-  for(let turn=0;turn<4;turn++){
-    const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify(body)});
-    const data=await r.json().catch(()=>({}));
-    if(!r.ok){const m=(data.error&&data.error.message)||("HTTP "+r.status);const e=new Error(m);e.api=true;e.status=r.status;throw e}
-    for(const b of data.content||[]){
-      if(b.type==="text")text+=b.text;
-      if(b.type==="web_search_tool_result"&&Array.isArray(b.content))for(const s of b.content)if(s.url)sources.push(s.url);
-    }
-    if(data.stop_reason!=="pause_turn")break;
-    messages.push({role:"assistant",content:data.content});
-  }
-  return {text,sources:[...new Set(sources)].map(url=>({url}))};
-}
-function parseJSON(t){const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)throw new Error("nojson");return JSON.parse(t.slice(a,b+1))}
-const sample=Object.assign((p,o)=>callClaude(p,o),{
-  json:async(p,o)=>{const r=await callClaude(p+"\nReply with the JSON object only, no other text.",o);const j=parseJSON(r.text);if(!j.sources||!j.sources.length)j.sources=r.sources.map(s=>s.url);return j},
-  limits:async()=>({webSearch:true,images:true})
-});
-const ready=Promise.resolve(sample);
-function errText(e,fallback){
-  if(e&&e.message==="nokey")return "Add your Anthropic API key in Settings first.";
-  if(e&&e.status===401)return "Your API key was rejected. Check it in Settings.";
-  if(e&&e.status===429)return "Too many requests right now. Wait a minute and try again.";
-  if(e&&e.api)return "API error: "+e.message;
-  if(e instanceof TypeError)return "No connection. Check your internet and try again.";
-  return fallback;
-}
-/* Shrink photos so they fit the API size limit */
-function toJpeg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
-  im.onload=()=>{const s=Math.min(1,1568/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
-    c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.85).split(",")[1])};
-  im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("img"))};im.src=u})}
-/* Open web links in the phone's browser */
-document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[href^='http']");if(a){e.preventDefault();window.location.href=a.href}});
-
+/* ---------- Saved inputs and chips ---------- */
 ["budget","store","people","days","notes","pantry","apikey","model"].forEach(k=>{
   const v=store_.get(k);if(v!==null)$(k).value=v;
-  $(k).addEventListener("input",()=>store_.set(k,$(k).value));
+  $(k).addEventListener("input",()=>{store_.set(k,$(k).value);if(k==="apikey")keyState()});
+  $(k).addEventListener("change",()=>store_.set(k,$(k).value));
 });
-if(!$("apikey").value)$("settings").open=true;
+function keyState(){document.body.classList.toggle("haskey",!!$("apikey").value.trim())}
+keyState();
 const groups={"Cuisine":["Italian","Mexican","Asian","Mediterranean","American","Indian","Japanese","Thai","Greek","Southern","Korean"],"Cravings":["Comfort food","Tacos","Pasta","Stir-fry","Soups","Bowls","Casseroles","Chicken","Seafood","Breakfast for dinner"],"Diet":["Vegetarian","Vegan","High protein","Low carb","Dairy-free","Gluten-free"],"Cooking":["30 minutes or less","Leftovers for lunch","Slow cooker","No oven","Air fryer","Microwave"]};
 for(const [name,list] of Object.entries(groups)){
   const set=document.createElement("fieldset"),head=document.createElement("legend");head.textContent=name;set.append(head);
@@ -130,96 +100,306 @@ for(const [name,list] of Object.entries(groups)){
   }
   $("picks").append(set);
 }
+const picked=()=>new Set([...document.querySelectorAll("#picks input:checked")].map(c=>c.value));
+/* Open web links in the phone's browser */
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[href^='http']");if(a){e.preventDefault();window.location.href=a.href}});
+
+/* ---------- Built-in planner (free, works offline) ---------- */
+const STORE_MULT=[["aldi",.88],["walmart",1],["heb",.95],["h-e-b",.95],["kroger",1.05],["target",1.08],["meijer",1],["safeway",1.15],["publix",1.2],["whole foods",1.3]];
+function storeMult(s){s=s.toLowerCase();const m=STORE_MULT.find(([k])=>s.includes(k));return m?m[1]:1}
+const MEAT_WORDS={fish:"s",seafood:"s",shellfish:"s",meat:"m",dairy:"d",egg:"e",eggs:"e",gluten:"g",wheat:"g",peanut:"n",peanuts:"n",nuts:"n"};
+const NAMED={pork:["pork","bacon","ham","sausage","smoked"],beef:["groundbeef"],chicken:["chicken","chickenbreast"],turkey:["groundturkey","turkeydeli"],shrimp:["shrimp"],salmon:["salmon"],tuna:["tuna"],cheese:["cheese","mozz","parmesan","feta","creamcheese"],beans:["blackbeans","pintos","chickpeas"],spicy:["gochujang","curry"]};
+function readNotes(text){
+  const skip=[],must=[];
+  for(let part of text.toLowerCase().split(/,|;|\band\b|\./)){
+    part=part.trim();if(!part)continue;
+    let list=skip;
+    const m=part.match(/^(must have|must-have|must|want|need|include|more|add|love)\s+/);
+    if(m){list=must;part=part.slice(m[0].length)}
+    else part=part.replace(/^(no|skip|without|hate|avoid|allergic to|not|don'?t like|dislike)\s+/,"");
+    part=part.replace(/^(any|the|a)\s+/,"").trim();
+    if(part)list.push(part);
+  }
+  return {skip,must};
+}
+function wordHits(word,r){
+  const w=word.replace(/s$/,"");
+  if(MEAT_WORDS[word]||MEAT_WORDS[w]){const f=MEAT_WORDS[word]||MEAT_WORDS[w];return r.flags.includes(f)}
+  const ids=NAMED[word]||NAMED[w];
+  if(ids)return r.items.some(x=>ids.includes(x.id));
+  if(w.length<3)return false;
+  return r.name.toLowerCase().includes(w)||r.items.some(x=>ING[x.id][0].toLowerCase().includes(w));
+}
+function inPantry(id,pantry){
+  if(!pantry)return false;
+  const [name,,,,extra]=ING[id];
+  const base=name.replace(/\s*\(.*\)/,"").toLowerCase();
+  const words=[base,base.replace(/^frozen |^canned |^deli /,""),...(extra?extra.split(","):[])];
+  return words.some(w=>w&&pantry.includes(w.trim()));
+}
+function prefs(){
+  const p={budget:+$("budget").value,store:$("store").value.trim(),people:+$("people").value,days:+$("days").value,picks:picked(),notes:readNotes($("notes").value),pantry:$("pantry").value.toLowerCase()};
+  p.mult=storeMult(p.store);return p;
+}
+function fits(r,slot,p,strict){
+  if(!r.meals.includes(CODE[slot]))return false;
+  for(const d of ["Vegetarian","Vegan","Dairy-free","Gluten-free"])if(p.picks.has(d)&&!DIET_OK[d](r.flags))return false;
+  if(p.picks.has("30 minutes or less")&&r.mins>30)return false;
+  if(r.tags.has("oven")&&(p.picks.has("No oven"))&&!(r.tags.has("af")&&p.picks.has("Air fryer")))return false;
+  if(p.notes.skip.some(w=>wordHits(w,r)))return false;
+  if(strict){
+    if(p.picks.has("High protein")&&!r.tags.has("hp"))return false;
+    if(p.picks.has("Low carb")&&!r.tags.has("lc"))return false;
+  }
+  return true;
+}
+function candidates(slot,p){
+  let c=RECIPES.filter(r=>fits(r,slot,p,true)),relaxed=false;
+  if(c.length<2){const more=RECIPES.filter(r=>fits(r,slot,p,false));if(more.length>c.length){c=more;relaxed=true}}
+  return {list:c,relaxed};
+}
+function groceries(days,p){
+  const need={};
+  for(const d of days)for(const s of SLOTS){const m=d[s];if(m&&m.rid!=null)for(const x of RECIPES[m.rid].items)need[x.id]=(need[x.id]||0)+x.q*p.people}
+  const items=[],have=[];
+  for(const [id,q] of Object.entries(need)){
+    if(id==="oil")continue;
+    if(inPantry(id,p.pantry)){have.push(ING[id][0].replace(/\s*\(.*\)/,""));continue}
+    const [name,price,per]=ING[id],packs=Math.max(1,Math.ceil(q/per-1e-9));
+    items.push({id,name:(packs>1?packs+" × ":"")+name,price:+(packs*price*p.mult).toFixed(2)});
+  }
+  items.sort((a,b)=>b.price-a.price);
+  return {items,have,total:items.reduce((s,x)=>s+x.price,0)};
+}
+function score(r,slot,days,p){
+  let s=Math.random()*1.5;
+  const cuis=groups.Cuisine.filter(c=>p.picks.has(c)),crav=groups.Cravings.filter(c=>p.picks.has(c));
+  if(cuis.length&&cuis.some(c=>r.tags.has(c)))s+=3;
+  for(const c of crav)if(r.tags.has(c))s+=2.5;
+  if(p.picks.has("Breakfast for dinner")&&slot==="dinner"&&r.tags.has("Breakfast for dinner"))s+=2;
+  for(const [chip,tag] of [["Slow cooker","sc"],["Air fryer","af"],["Microwave","mw"]])if(p.picks.has(chip)&&r.tags.has(tag))s+=slot==="breakfast"?1:3.5;
+  if(p.notes.must.some(w=>wordHits(w,r)))s+=4;
+  const used=new Set();for(const d of days)for(const k of SLOTS){const m=d[k];if(m&&m.rid!=null){RECIPES[m.rid].items.forEach(x=>used.add(x.id));if(m.rid===r.i&&!m.left)s-=6}}
+  s+=r.items.filter(x=>used.has(x.id)).length*.6;
+  const per=p.budget/(p.days*3*p.people);
+  const own=r.items.reduce((t,x)=>t+ING[x.id][1]/ING[x.id][2]*x.q,0);
+  s-=Math.max(0,own-per)*1.2;
+  return s;
+}
+function uses(days,rid){let n=0;for(const d of days)for(const s of SLOTS){const m=d[s];if(m&&m.rid===rid&&!m.left)n++}return n}
+function planLibrary(p){
+  const days=Array.from({length:p.days},()=>({})),notes=[];
+  const left=p.picks.has("Leftovers for lunch");
+  for(let i=0;i<p.days;i++)for(const slot of ["dinner","breakfast","lunch"]){
+    if(slot==="lunch"&&left&&i>0&&days[i-1].dinner){days[i].lunch={rid:days[i-1].dinner.rid,left:true};continue}
+    const {list,relaxed}=candidates(slot,p);
+    if(!list.length){days[i][slot]=null;continue}
+    if(relaxed&&!notes.includes(slot))notes.push(slot);
+    list.sort((a,b)=>score(b,slot,days,p)-score(a,slot,days,p));
+    days[i][slot]={rid:list[0].i};
+  }
+  /* Bring the total under budget by swapping the meals that save the most */
+  for(let n=0;n<40;n++){
+    const g=groceries(days,p);if(g.total<=p.budget)break;
+    let best=null;
+    for(let i=0;i<p.days;i++)for(const slot of SLOTS){
+      const cur=days[i][slot];if(!cur||cur.left)continue;
+      for(const r of candidates(slot,p).list){
+        if(r.i===cur.rid||uses(days,r.i)>=2)continue;
+        const trial=days.map(d=>({...d}));trial[i][slot]={rid:r.i};
+        if(slot==="dinner"&&left&&trial[i+1])trial[i+1].lunch={rid:r.i,left:true};
+        const t=groceries(trial,p).total;
+        if(!best||t<best.t)best={t,trial};
+      }
+    }
+    if(!best||best.t>=g.total-0.01)break;
+    days.splice(0,days.length,...best.trial);
+  }
+  const g=groceries(days,p);
+  const warn=[];
+  if(g.total>p.budget)warn.push(`This is the cheapest plan I could make from the built-in recipes, and it's ${money(g.total-p.budget)} over budget. Try fewer days or fewer choices.`);
+  if(notes.length)warn.push(`Not enough ${notes.join(" and ")} recipes matched every choice, so some don't follow High protein or Low carb.`);
+  SLOTS.forEach(s=>{if(days.some(d=>d[s]===null))warn.push(`No ${s} recipe matched all your choices, so ${s} is left blank.`)});
+  return {mode:"library",days,items:g.items,have:g.have,warning:warn.join(" "),limit:p.budget,store:p.store,p:{...p,picks:[...p.picks]}};
+}
+function swapLibrary(i,slot){
+  const p={...plan.p,picks:new Set(plan.p.picks)};
+  const left=p.picks.has("Leftovers for lunch");
+  const cur=plan.days[i][slot];
+  const {list}=candidates(slot,p);
+  const opts=list.filter(r=>!cur||r.i!==cur.rid);
+  if(!opts.length){$("status").textContent="No other recipe fits your choices for that meal.";return}
+  opts.sort((a,b)=>score(b,slot,plan.days,p)-score(a,slot,plan.days,p));
+  /* Prefer a top option that keeps the plan within budget */
+  let pick=opts[0];
+  for(const r of opts.slice(0,8)){
+    const trial=plan.days.map(d=>({...d}));trial[i][slot]={rid:r.i};
+    if(groceries(trial,p).total<=p.budget){pick=r;break}
+  }
+  plan.days[i][slot]={rid:pick.i};
+  if(slot==="dinner"&&left&&plan.days[i+1]&&plan.days[i+1].lunch&&plan.days[i+1].lunch.left)plan.days[i+1].lunch={rid:pick.i,left:true};
+  const g=groceries(plan.days,p);plan.items=g.items;plan.have=g.have;
+  plan.warning=g.total>p.budget?`${money(g.total-p.budget)} over budget after that swap. Tap ✕ on a pricier meal to bring it down.`:"";
+  $("status").textContent="Meal swapped and grocery list updated.";
+}
+function recipeText(rid,people,left){
+  const r=RECIPES[rid];
+  if(left)return "Leftovers from yesterday's dinner. Reheat until steaming hot (165°F).";
+  return `For ${people} ${people>1?"people":"person"} · about ${r.mins>=60?Math.round(r.mins/60*10)/10+" hours":r.mins+" minutes"}\n\nYou'll need: ${r.items.map(x=>ING[x.id][0].replace(/\s*\(.*\)/,"").toLowerCase()).join(", ")}, plus salt, pepper and basic spices.\n\n${r.steps.map((s,n)=>(n+1)+". "+s).join("\n")}`;
+}
+
+/* ---------- Optional AI, with a cost check before every use ---------- */
+const PRICE={"claude-haiku-5-5":[0.10,0.50],"claude-sonnet-5-6":[2,10]};
+const model=()=>$("model").value||"claude-haiku-5-5";
+function estimate([tin,tout]){const [a,b]=PRICE[model()]||PRICE["claude-sonnet-5-6"];return (tin*a+tout*b)/1e6}
+function fmt(c){return c<0.01?"less than 1¢":"about "+money(c)}
+function spentLine(){const m=new Date().toISOString().slice(0,7),s=+(store_.get("spent:"+m)||0);$("spent").textContent=s?`AI spend on this phone this month: ${fmt(s).replace("about ","")}.`:""}
+spentLine();
+function ask(what,tokens){
+  return new Promise(res=>{
+    const name=$("model").selectedOptions[0].textContent.replace(/\s*\(.*\)/,"");
+    $("askText").textContent=`${what} uses AI (${name}) and will cost ${fmt(estimate(tokens))}, billed to your Anthropic account.`;
+    const d=$("ask");
+    $("askYes").onclick=()=>{d.close();res(true)};$("askNo").onclick=()=>{d.close();res(false)};
+    d.oncancel=()=>res(false);d.showModal();
+  });
+}
+async function callClaude(prompt,images=[]){
+  const key=$("apikey").value.trim();
+  if(!key){$("settings").open=true;throw new Error("nokey")}
+  const content=images.map(data=>({type:"image",source:{type:"base64",media_type:"image/jpeg",data}}));
+  content.push({type:"text",text:prompt});
+  const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:model(),max_tokens:8000,messages:[{role:"user",content}]})});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error((data.error&&data.error.message)||("HTTP "+r.status));e.api=true;e.status=r.status;throw e}
+  const u=data.usage||{},[a,b]=PRICE[model()]||PRICE["claude-sonnet-5-6"];
+  const cost=((u.input_tokens||0)*a+(u.output_tokens||0)*b)/1e6;
+  const m=new Date().toISOString().slice(0,7);store_.set("spent:"+m,String(+(store_.get("spent:"+m)||0)+cost));spentLine();
+  return {text:(data.content||[]).filter(x=>x.type==="text").map(x=>x.text).join(""),cost};
+}
+function parseJSON(t){const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)throw new Error("nojson");return JSON.parse(t.slice(a,b+1))}
+function errText(e,fallback){
+  if(e&&e.message==="nokey")return "Add your Anthropic API key in AI settings first.";
+  if(e&&e.status===401)return "Your API key was rejected. Check it in AI settings.";
+  if(e&&e.status===429)return "Too many requests right now. Wait a minute and try again.";
+  if(e&&e.api)return "AI error: "+e.message;
+  if(e instanceof TypeError)return "No connection. Check your internet and try again.";
+  return fallback;
+}
+function toJpeg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const s=Math.min(1,1568/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+    c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.85).split(",")[1])};
+  im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("img"))};im.src=u})}
+function aiInfo(p){return `Store: ${p.store}. Total budget: $${p.budget}. People: ${p.people}. Preferences (follow diet and cooking choices strictly; if appliances are chosen, cook with those): ${[...p.picks].join(", ")||"none"}. Notes: ${$("notes").value||"none"}. Already at home (use first, do not buy unless more is needed): ${$("pantry").value||"nothing listed"}.`}
+
+/* ---------- Showing the plan ---------- */
+let plan=null,busy=false;
+function mealName(m){if(!m)return "Nothing matched";return m.rid!=null?RECIPES[m.rid].name+(m.left?" (leftovers)":""):m.name}
 function add(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;$("out").append(e);return e}
-function row(a,b,cls){const r=add("div","",("row "+(cls||"")));for(const t of [a,b]){const s=document.createElement("span");s.textContent=t;r.append(s)}}
-let plan,info,limit,rated=false,busy=false;
-function fill(el,text){el.textContent="";text.split(/(https?:\/\/\S+)/).forEach((p,i)=>{if(i%2){const a=document.createElement("a");a.href=p;a.textContent=p;el.append(a)}else el.append(p)})}
+function row(a,b,cls){const r=add("div","",("row "+(cls||"")));for(const t of [a,b]){const s=document.createElement("span");s.textContent=t;r.append(s)}return r}
 function btn(text,label,fn){const b=document.createElement("button");b.type="button";b.textContent=text;b.setAttribute("aria-label",label);b.className="small";b.onclick=fn;return b}
+function save(){store_.set("plan2",JSON.stringify(plan))}
 function render(){
   $("out").textContent="";
   if(plan.warning)add("p",plan.warning,"over");
+  const people=plan.p.people;
   plan.days.forEach((d,i)=>{add("h2","Day "+(i+1));
-    for(const k of ["breakfast","lunch","dinner"]){
-      const name=d[k],box=add("div","","meal"),t=document.createElement("span"),r=document.createElement("p");
-      t.textContent=k[0].toUpperCase()+k.slice(1)+": "+name;
-      d.recipes=d.recipes||{};r.className="recipe";fill(r,d.recipes[k]||"");r.hidden=true;
-      const cook=btn("How to cook","How to cook "+name,async()=>{
-        if(d.recipes[k]){r.hidden=!r.hidden;return}
-        cook.disabled=true;r.hidden=false;r.textContent="Writing the recipe…";
-        try{const sample=await ready;
-          const res=await sample(`${info} Explain how to cook "${name}" for that many people, using mainly these groceries: ${plan.items.map(x=>x.name).join(", ")}. Give ingredients with amounts, then short numbered steps with times and safe cooking temperatures for meat. Plain text, no markdown.${rated?" Search recipe sites for a well-reviewed version, base the method on it, write it in your own words and name the site.":""}`,rated?{webSearch:true}:{});
-          const src=(res.sources||[]).slice(0,3).map(s=>s.url).join("\n");
-          d.recipes[k]=res.text+(src?"\n\nSources:\n"+src:"");fill(r,d.recipes[k]);
-        }catch(e){r.textContent=errText(e,"The recipe didn’t come through. Tap again.")}
-        cook.disabled=false;
-      });
-      const x=btn("✕","Swap "+name,async()=>{
-        if(busy)return;busy=true;$("go").disabled=true;x.disabled=true;t.textContent="Finding a new "+k+"…";
-        try{const sample=await ready;
-          const res=await sample.json(`${info} Current plan: ${JSON.stringify(plan.days.map(({breakfast,lunch,dinner})=>({breakfast,lunch,dinner})))}. Current grocery list: ${JSON.stringify(plan.items)}. Replace day ${i+1} ${k} ("${name}") with a different meal, reusing groceries where possible. Return the full updated grocery list, dropping items no meal needs, within budget. JSON only: {"meal":"","items":[{"name":"","price":0}],"warning":""}`);
-          if(!res.meal||!Array.isArray(res.items))throw 0;
-          d[k]=res.meal;delete d.recipes[k];plan.items=res.items;plan.warning=res.warning;
-          $("status").textContent="Meal swapped and grocery list updated.";
+    for(const k of SLOTS){
+      const m=d[k],box=add("div","","meal"),t=document.createElement("span"),r=document.createElement("p");
+      t.textContent=k[0].toUpperCase()+k.slice(1)+": "+mealName(m);
+      if(m&&m.rid==null){const s=document.createElement("small");s.textContent=" · AI";t.append(s)}
+      r.className="recipe";r.hidden=true;
+      box.append(t);
+      if(m){
+        const cook=btn("How to cook","How to cook "+mealName(m),async()=>{
+          if(!r.hidden){r.hidden=true;return}
+          if(m.rid!=null){r.textContent=recipeText(m.rid,people,m.left);r.hidden=false;return}
+          if(m.recipe){r.textContent=m.recipe;r.hidden=false;return}
+          if(!await ask("Writing this recipe",[700,900]))return;
+          cook.disabled=true;r.hidden=false;r.textContent="Writing the recipe…";
+          try{const res=await callClaude(`${plan.info} Explain how to cook "${m.name}" for that many people, using mainly these groceries: ${plan.items.map(x=>x.name).join(", ")}. Give ingredients with amounts, then short numbered steps with times and safe cooking temperatures for meat. Plain text, no markdown.`);
+            m.recipe=res.text.trim();r.textContent=m.recipe;save();$("status").textContent="Recipe written. That cost "+fmt(res.cost)+".";
+          }catch(e){r.textContent=errText(e,"The recipe didn’t come through. Tap again.")}
+          cook.disabled=false;
+        });
+        box.append(cook);
+      }
+      const x=btn("✕","Swap "+mealName(m),async()=>{
+        if(busy)return;
+        if(plan.mode==="library"){swapLibrary(i,k);render();save();return}
+        if(!await ask("Swapping this meal",[2000,1500]))return;
+        busy=true;$("go").disabled=$("goai").disabled=true;x.disabled=true;t.textContent="Finding a new "+k+"…";
+        try{
+          const res=await callClaude(`${plan.info} Current plan: ${JSON.stringify(plan.days.map(dd=>Object.fromEntries(SLOTS.map(s=>[s,mealName(dd[s])]))))}. Current grocery list: ${JSON.stringify(plan.items.map(({name,price})=>({name,price})))}. Replace day ${i+1} ${k} ("${mealName(m)}") with a different meal, reusing groceries where possible. Return the full updated grocery list, dropping items no meal needs, within budget. Reply with JSON only: {"meal":"","items":[{"name":"","price":0}],"warning":""}`);
+          const j=parseJSON(res.text);if(!j.meal||!Array.isArray(j.items))throw 0;
+          d[k]={name:j.meal};plan.items=j.items;plan.warning=j.warning||"";
+          $("status").textContent="Meal swapped. That cost "+fmt(res.cost)+".";
         }catch(e){$("status").textContent=errText(e,"Couldn’t swap that meal. Try again.")}
-        busy=false;$("go").disabled=false;render();save();
+        busy=false;$("go").disabled=$("goai").disabled=false;render();save();
       });
-      box.append(t,cook,x,r);
+      box.append(x,r);
     }
   });
   add("h2","Grocery list");
   let sum=0;
-  const st=$("store").value.trim(),shops={walmart:"https://www.walmart.com/search?q=",target:"https://www.target.com/s?searchTerm=",kroger:"https://www.kroger.com/search?query=",aldi:"https://www.aldi.us/results?q="};
+  const st=plan.store,shops={walmart:"https://www.walmart.com/search?q=",target:"https://www.target.com/s?searchTerm=",kroger:"https://www.kroger.com/search?query=",aldi:"https://www.aldi.us/results?q="};
   const key=Object.keys(shops).find(k=>st.toLowerCase().includes(k));
-  plan.items.forEach(x=>{const p=Number(x.price)||0;sum+=p;row(x.name,"$"+p.toFixed(2));
+  plan.items.forEach(x=>{const p=Number(x.price)||0;sum+=p;const rw=row(x.name,money(p));
+    const q=x.name.replace(/^\d+ × /,"").replace(/\s*\(.*\)/,"");
     const a=document.createElement("a");a.textContent="Find it";a.style.marginLeft=".5rem";
-    a.href=key?shops[key]+encodeURIComponent(x.name):"https://www.google.com/search?q="+encodeURIComponent(st+" "+x.name+" price");
-    $("out").lastChild.firstChild.append(a);
+    a.href=key?shops[key]+encodeURIComponent(q):"https://www.google.com/search?q="+encodeURIComponent(st+" "+q+" price");
+    rw.firstChild.append(a);
   });
-  row("Estimated total","$"+sum.toFixed(2),"total"+(sum>limit?" over":""));
-  add("p",sum>limit?"$"+(sum-limit).toFixed(2)+" over budget.":"$"+(limit-sum).toFixed(2)+" left over, before tax.","note");
-  (plan.sources||[]).filter(u=>/^https?:\/\//.test(u)).slice(0,5).forEach(u=>{const a=add("a",u);a.href=u;add("br","")});
+  row("Estimated total",money(sum),"total"+(sum>plan.limit?" over":""));
+  add("p",sum>plan.limit?money(sum-plan.limit)+" over budget.":money(plan.limit-sum)+" left over, before tax.","note");
+  if(plan.have&&plan.have.length)add("p","Using from your pantry: "+plan.have.join(", ")+".","note");
+  if(plan.mode==="library")add("p","Assumes you have salt, pepper, cooking oil and basic spices. If you have allergies, check each recipe’s ingredients.","note");
   $("out").hidden=false;
 }
-/* Keep the last plan so it's still there after closing the app */
-function save(){store_.set("lastPlan",JSON.stringify({plan,info,limit,rated}))}
-try{const s=JSON.parse(store_.get("lastPlan")||"null");if(s&&s.plan&&Array.isArray(s.plan.days)){({plan,info,limit,rated}=s);render();$("status").textContent="Your last plan. Tap ✕ to swap a meal."}}catch(e){}
+try{const s=JSON.parse(store_.get("plan2")||"null");if(s&&Array.isArray(s.days)&&s.p){plan=s;render();$("status").textContent="Your last plan. Tap ✕ to swap a meal."}}catch(e){}
 
+function valid(p){
+  if(!(p.budget>0&&p.store&&p.people>0&&p.days>=1&&p.days<=7)){$("status").textContent="Enter a budget, a store, the number of people and 1 to 7 days.";return false}
+  return true;
+}
+$("go").onclick=()=>{
+  if(busy)return;const p=prefs();if(!valid(p))return;
+  plan=planLibrary(p);render();save();
+  $("status").textContent="Tap ✕ to swap a meal, or tap Make my plan again for a different mix.";
+  $("out").scrollIntoView({behavior:"smooth"});
+};
+$("goai").onclick=async()=>{
+  if(busy)return;const p=prefs();if(!valid(p))return;
+  if(!await ask("Making this plan",[1500,600+p.days*350]))return;
+  busy=true;$("go").disabled=$("goai").disabled=true;$("status").textContent="Building your plan with AI. This can take a minute…";
+  try{
+    const res=await callClaude(`Make a meal plan and grocery list. Store: ${p.store}. Total budget: $${p.budget}. People: ${p.people}. Days: ${p.days}. Preferences (mix the chosen cuisines; follow every diet and cooking choice strictly; if appliances are chosen, cook with those): ${[...p.picks].join(", ")||"none"}. Notes: ${$("notes").value||"none"}. Already at home: ${$("pantry").value||"nothing listed"}. Use these first and leave them off the grocery list unless more is needed.
+Price whole packages as sold, using typical prices for this store, keep the total within budget, reuse ingredients. If the budget is too small, say so in "warning".
+Reply with JSON only: {"days":[{"breakfast":"","lunch":"","dinner":""}],"items":[{"name":"","price":0}],"warning":""}`);
+    const j=parseJSON(res.text);
+    if(!Array.isArray(j.days)||!Array.isArray(j.items))throw 0;
+    plan={mode:"ai",days:j.days.map(d=>Object.fromEntries(SLOTS.map(s=>[s,{name:String(d[s]||"")}]))),items:j.items,have:[],warning:j.warning||"",limit:p.budget,store:p.store,info:aiInfo(p),p:{...p,picks:[...p.picks]}};
+    render();save();
+    $("status").textContent="AI plan ready. That cost "+fmt(res.cost)+".";
+  }catch(e){$("status").textContent=errText(e,"The plan didn’t come through. Wait a moment, then try again.")}
+  busy=false;$("go").disabled=$("goai").disabled=false;
+};
 $("photo").onchange=async()=>{
-  const files=[...$("photo").files];if(!files.length)return;
+  const files=[...$("photo").files].slice(0,4);if(!files.length)return;
+  if(!await ask(files.length>1?"Reading these photos":"Reading this photo",[1700*files.length,200])){$("photo").value="";return}
   $("photo").disabled=true;$("status").textContent="Looking at your photo…";
   try{
-    const images=await Promise.all(files.slice(0,4).map(toJpeg));
-    const res=await sample("List the food items you can clearly identify in these photos, with rough quantities. Do not guess at hidden or unlabeled contents. Reply with only a comma-separated list, or NONE.",{images});
+    const images=await Promise.all(files.map(toJpeg));
+    const res=await callClaude("List the food items you can clearly identify in these photos, with rough quantities. Do not guess at hidden or unlabeled contents. Reply with only a comma-separated list, or NONE.",images);
     const found=res.text.trim();
-    if(/^none\.?$/i.test(found))$("status").textContent="No food identified. Try a brighter, closer photo.";
+    if(/^none\.?$/i.test(found))$("status").textContent="No food identified. Try a brighter, closer photo. That cost "+fmt(res.cost)+".";
     else{
       $("pantry").value=[$("pantry").value,found].filter(Boolean).join(", ");
       $("pantry").dispatchEvent(new Event("input"));
-      $("status").textContent="Added to your pantry box. Check the list and fix any mistakes.";
+      $("status").textContent="Added to your pantry box. Check it and fix any mistakes. That cost "+fmt(res.cost)+".";
     }
   }catch(e){$("status").textContent=errText(e,"Couldn’t read that photo. Try again with a JPEG or PNG.")}
   $("photo").disabled=false;$("photo").value="";
-};
-$("go").onclick=async()=>{
-  if(busy)return;
-  const budget=+$("budget").value,store=$("store").value.trim(),people=+$("people").value,days=+$("days").value;
-  if(!(budget>0&&store&&people>0&&days>=1&&days<=7)){$("status").textContent="Enter a budget, a store, the number of people and 1 to 7 days.";return}
-  busy=true;$("go").disabled=true;$("out").hidden=true;$("status").textContent="Building your plan. This can take a minute…";
-  try{
-    rated=$("best").checked;
-    const web=rated||$("live").checked;
-    const picks=[...document.querySelectorAll("#picks input:checked")].map(c=>c.value).join(", ")||"none";
-    const data=await sample.json(`Make a meal plan and grocery list. Store: ${store}. Total budget: $${budget}. People: ${people}. Days: ${days}. Preferences (mix the chosen cuisines; follow every diet and cooking choice strictly; if appliances are chosen, cook with those): ${picks}. Notes: ${$("notes").value||"none"}. Already at home: ${$("pantry").value||"nothing listed"}. Use these first and leave them off the grocery list unless more is needed.
-Price whole packages as sold, keep the total within budget, reuse ingredients. ${web?"Search for current prices at this store.":""} ${rated?"Search recipe sites and pick dishes with strong ratings and many reviews.":""} If the budget is too small, say so in "warning".
-Reply with JSON only: {"days":[{"breakfast":"","lunch":"","dinner":""}],"items":[{"name":"","price":0}],"warning":"","sources":["url"]}`,web?{webSearch:true}:{});
-    if(!Array.isArray(data.days)||!Array.isArray(data.items))throw 0;
-    if(!web)data.sources=[];
-    plan=data;
-    info=`Store: ${store}. Total budget: $${budget}. People: ${people}. Preferences (follow diet and cooking choices strictly; if appliances are chosen, cook with those): ${picks}. Notes: ${$("notes").value||"none"}. Already at home (use first, do not buy unless more is needed): ${$("pantry").value||"nothing listed"}.`;
-    limit=budget;render();save();
-    $("status").textContent="Tap ✕ to swap a meal. Prices are estimates.";
-  }catch(e){$("status").textContent=errText(e,"The plan didn’t come through. Wait a moment, then try again.")}
-  busy=false;$("go").disabled=false;
 };
 </script>
 </body></html>

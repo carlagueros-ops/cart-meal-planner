@@ -23,15 +23,15 @@ If the run didn't start, go to Actions > Build APK > **Run workflow**.
 2. Open it. Android will ask you to allow installs from that app (your browser or Files). Allow it.
 3. Tap **Install**. Play Protect may warn about an unknown app. That's normal for apps you build yourself.
 
-## 4. First run
+## 4. Using it
 
-1. Get an API key at console.anthropic.com (API Keys). You'll need to add a few dollars of credit.
-2. Open the app, expand **Settings** and paste the key. It's saved on your phone only.
-3. Optional: change the model. It defaults to `claude-sonnet-5-6`.
+The app is free and works without any setup. It builds plans from 100+ built-in budget recipes, with estimated prices.
+
+**Optional AI:** open **AI settings** at the bottom, paste an Anthropic API key (from console.anthropic.com), and pick a model. That turns on fridge photos, AI-made plans and recipes for AI meals. The app asks before every AI use and shows the cost.
 
 ## Making changes
 
-Edit `www/index.html` on GitHub. Every save to `main` builds a fresh APK. Install it over the old one, and your key and last plan are kept.
+Edit `www/index.html` (the app) or `www/recipes.js` (the recipes and prices) on GitHub. Every save to `main` builds a fresh APK. Download it from the repo's Releases page and install it over the old one. Your settings and last plan are kept.
 
 ## Notes
 

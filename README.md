@@ -2,11 +2,11 @@
 
 Cheap bulk meal prep. Pick how many servings, your budget and your store, and see
 which bowl and pasta dishes cost the least to make, with a shopping list, amounts
-for the batch, steps, storage tips and estimated macros. It can add a cheap dessert
-when the batch still fits the budget. Free, from a built-in recipe list. AI is optional.
+for the batch, steps, storage tips and estimated macros. Free, from a built-in recipe
+list. AI is optional.
 
-About 300 dishes (bowls, pasta and noodles, all with chicken, ground turkey or beef)
-and 37 cheap desserts. Swipe a dish sideways to hide it and the next-cheapest one
+About 340 dishes (bowls, pasta and noodles, all with chicken, ground turkey or beef),
+including Chipotle-style burrito bowls, bibimbap and katsu curry. Swipe a dish sideways to hide it and the next-cheapest one
 moves up to take its place. **Undo** brings it back, and **Bring back hidden dishes**
 at the bottom of the list brings them all back. Hidden dishes stay hidden until then.
 
@@ -51,7 +51,7 @@ Edit `recipes.json` on GitHub and commit. Each recipe is one line:
 ```
 
 - `id`: unique, lowercase letters, numbers and dashes.
-- `type`: `bowl`, `pasta` or `dessert`.
+- `type`: `bowl` or `pasta`.
 - `tags`: a cuisine as named in the app, plus `hp` high protein, `lc` low carb,
   `sc` slow cooker, `ip` Instant Pot, `af` air fryer, `oven` needs an oven.
 - `keeps`: days in the fridge. `freezes`: `true` or `false`.
@@ -77,7 +77,8 @@ recipes for AI meals. The app asks before every AI use and shows the cost.
 ## Files
 
 - `www/`: the app pages (`index.html`, `data.js`, `updater.js`).
-- `recipes.json`: recipes and prices, built by `scripts/build_recipes.py` and `scripts/more_recipes.py`.
+- `recipes.json`: recipes and prices, built by `scripts/build_recipes.py`, `scripts/more_recipes.py`
+  and `scripts/new_bowls.py` (burrito bowls, bibimbap, katsu curry).
 - `scripts/`: build checks and publishing.
 - `icon/`: the logo. `python3 icon/art.py` draws it (the chicken in the app header and the
   Android icon and launch screen layers), and `node icon/render.mjs` turns those into the

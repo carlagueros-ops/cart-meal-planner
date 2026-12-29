@@ -1,4 +1,4 @@
-# More bowls, pasta and desserts for Bulk Mania. Imported by build_recipes.py.
+# More bowls and pasta for Bulk Mania. Imported by build_recipes.py.
 # Dishes are built from families (stir-fry, Tex-Mex, Indian, Greek, comfort, Italian,
 # noodles) with written steps. Proteins: chicken, ground turkey or beef only.
 
@@ -650,77 +650,6 @@ pasta("Salsa verde chicken pasta","pasta rotisserie:0.6 salsaverde:1 creamcheese
  "Cook the pasta.","Melt the cream cheese with the salsa verde over low heat until smooth.",
  "Stir in the chopped chicken and corn until hot (165°F) and toss with the pasta."],cuisine="Mexican",keeps=3,freezes=False)
 
-# ---------- Desserts ----------
-def dessert(name, ings, steps, minutes=20, tags="", keeps=4, freezes=False):
-    add([None, name, "dessert", minutes, tags, ings, steps, keeps, freezes])
-dessert("No-bake cheesecake cups","creamcheese:2 sugar:0.5 graham:0.5 berries:0.33 butter:0.375",[
- "Crush the graham crackers, mix with the melted butter and press a spoonful into each cup.",
- "Beat the cream cheese with the sugar and a splash of milk or lemon juice until smooth, and spoon it over.",
- "Top with thawed berries and chill at least 2 hours."],15)
-dessert("Banana pudding cups","pudding milk:0.5 banana:0.4 wafers:0.4",[
- "Whisk the pudding mix with the cold milk as the box says, about 2 minutes.","Layer wafers, sliced banana and pudding in cups.",
- "Chill at least 1 hour so the wafers soften."],15)
-dessert("Chocolate chip cookies","flour:2.25 butter:1 sugar:0.375 brownsugar:0.75 eggs:0.0625 chips:1",[
- "Heat the oven to 350°F and line 2 baking sheets.","Beat the soft butter with both sugars, then the egg and a splash of vanilla if you have it.",
- "Stir in the flour, 1/2 teaspoon baking soda and a pinch of salt, then the chocolate chips.",
- "Scoop onto the sheets and bake until golden at the edges, 10 to 12 minutes."],30,"oven",5,True)
-dessert("Oatmeal raisin cookies","oats:0.43 flour:1.5 butter:0.875 brownsugar:0.75 sugar:0.25 eggs:0.0625 raisins:0.33",[
- "Heat the oven to 350°F and line 2 baking sheets.","Beat the soft butter with both sugars, then the egg.",
- "Stir in the flour, oats, 1/2 teaspoon baking soda, cinnamon and a pinch of salt, then the raisins.",
- "Scoop onto the sheets and bake until golden, 11 to 13 minutes."],30,"oven",5,True)
-dessert("Snickerdoodles","flour:2.75 butter:1 sugar:0.8 eggs:0.0625",[
- "Heat the oven to 375°F and line 2 baking sheets.","Beat the soft butter with most of the sugar, then the egg.",
- "Stir in the flour, 1 teaspoon cream of tartar or baking powder, 1/2 teaspoon baking soda and a pinch of salt.",
- "Roll into balls, roll in the rest of the sugar mixed with cinnamon, and bake until set, 9 to 11 minutes."],30,"oven",5,True)
-dessert("Blondies","flour:2 butter:1 brownsugar:2 eggs:0.0625 chips:0.5",[
- "Heat the oven to 350°F and grease an 8x8 pan.","Stir the melted butter with the brown sugar, then the egg and a splash of vanilla.",
- "Stir in the flour, a pinch of salt and the chocolate chips and spread in the pan.","Bake until golden and just set, 25 to 30 minutes. Cool before cutting."],40,"oven",4,True)
-dessert("Cherry dump cake","cakemix:2 cherryfill:1.5 butter:1.5",[
- "Heat the oven to 350°F.","Spread the cherry pie filling in a 9x13 dish and sprinkle the dry cake mix evenly over it.",
- "Drizzle with the melted butter and bake until golden and bubbly, 40 to 45 minutes."],50,"oven",4,True)
-dessert("Peach cobbler dump cake","cakemix:2 peaches:1.5 butter:1.5",[
- "Heat the oven to 350°F.","Pour the peaches with their juice into a 9x13 dish and sprinkle the dry cake mix and cinnamon over them.",
- "Drizzle with the melted butter and bake until golden, 40 to 45 minutes."],50,"oven",4,True)
-dessert("Apple dump cake","cakemix:2 applefill:1.5 butter:1.5",[
- "Heat the oven to 350°F.","Spread the apple pie filling in a 9x13 dish and sprinkle the dry cake mix and cinnamon over it.",
- "Drizzle with the melted butter and bake until golden and bubbly, 40 to 45 minutes."],50,"oven",4,True)
-dessert("No-bake chocolate oat cookies","sugar:2 butter:1 milk:0.0625 cocoa:0.5 pb:0.55 oats:0.87",[
- "Bring the sugar, butter, milk and cocoa to a rolling boil and boil 1 minute.","Take it off the heat and stir in the peanut butter, then the oats.",
- "Drop spoonfuls onto wax paper and let them set, about 30 minutes."],15,"",5,True)
-dessert("Kettle corn","popcorn:1 sugar:0.5 oil:1.3",[
- "Pop it in 2 batches. Heat half the oil in a large pot with 3 kernels over medium-high heat until they pop.","Add half the kernels and half the sugar, cover and shake the pot constantly as it pops.",
- "When popping slows to 2 seconds apart, pour onto a sheet pan and salt lightly. Repeat with the rest and let it cool."],15,"",5)
-dessert("Chocolate-dipped bananas","banana:0.5 chips:1",[
- "Cut the bananas in half and push a stick or fork into each piece. Freeze 30 minutes.",
- "Melt the chocolate chips in the microwave in 30-second bursts, stirring.","Dip the bananas, set on wax paper and freeze until firm."],45,"",7,True)
-dessert("Frozen yogurt berry bark","yogurt:0.75 berries:0.5 honey:0.5",[
- "Stir the honey into the yogurt and spread it on a lined sheet pan.","Scatter the berries over it and freeze until firm, about 3 hours.",
- "Break into pieces and keep in the freezer."],10,"",7,True)
-dessert("Banana bread","flour:3 banana:0.375 sugar:0.75 eggs:0.0625 butter:0.75",[
- "Heat the oven to 350°F and grease a loaf pan.","Mash the bananas, then stir in the melted butter, sugar, egg and a splash of vanilla.",
- "Stir in the flour, 1 teaspoon baking soda and a pinch of salt.","Bake until a toothpick comes out clean, 55 to 65 minutes. Cool before slicing."],75,"oven",4,True)
-dessert("Lemon bars","flour:2.25 butter:1 sugar:1.25 eggs:0.1875 lemon:1.125",[
- "Heat the oven to 350°F. Mix the flour with the soft butter and a quarter of the sugar and press into an 8x8 pan. Bake 18 minutes.",
- "Whisk the eggs with the rest of the sugar, the lemon juice and zest and 2 tablespoons of flour.",
- "Pour over the hot crust and bake until set, 20 to 22 minutes. Chill, then cut."],60,"oven",4)
-dessert("S'mores bars","graham:0.75 butter:0.75 chips:1 marshmallows:1.2 sugar:0.25",[
- "Heat the oven to 350°F. Mix the crushed graham crackers with the melted butter and sugar and press into an 8x8 pan.",
- "Bake 8 minutes, then sprinkle with the chocolate chips and marshmallows.","Bake until the marshmallows puff and turn golden, 5 to 7 minutes. Cool before cutting."],25,"oven",4)
-dessert("Jello poke cake","cakemix:2 gelatin:0.5 eggs:0.1875 oil:1.47",[
- "Bake the cake in a 9x13 pan as the box says and let it cool 15 minutes.","Poke holes all over with a fork.",
- "Stir the gelatin mix into 1 cup of boiling water until dissolved, add 1/2 cup cold water and pour over the cake.","Chill at least 3 hours."],50,"oven",4)
-dessert("Brownie pudding cups","browniemix:2 eggs:0.125 oil:1.47 pudding:0.5 milk:0.25",[
- "Bake the brownies as the box says and let them cool, then cut into small cubes.",
- "Whisk the pudding mix with the cold milk as the box says.","Layer the brownie cubes and pudding in cups and chill."],45,"oven",4)
-dessert("Blueberry muffins","muffinmix:1.5 eggs:0.0625 milk:0.0625 oil:0.37 berries:0.25",[
- "Heat the oven as the box says and line a muffin tin.","Stir the mix with the eggs, milk and oil or water as the box says, then fold in the berries.",
- "Bake as the box says, until a toothpick comes out clean."],30,"oven",4,True)
-dessert("Cinnamon roll bites","cinnrolls:1",[
- "Heat the oven as the can says and grease a baking dish.","Cut each roll into quarters and toss them into the dish.",
- "Bake until golden, 15 to 18 minutes, then drizzle with the icing from the can."],25,"oven",3)
-dessert("Berry shortcake cups","cakemix:2 eggs:0.1875 oil:1.47 berries:0.5 heavycream:1 sugar:0.25",[
- "Bake the cake in a 9x13 pan as the box says and let it cool, then cut into cubes.",
- "Thaw the berries with the sugar. Whip the cream until soft peaks form.","Layer cake, berries and cream in cups and chill."],50,"oven",3)
 
 # ---------- Distinct dishes that replace near-duplicates, plus the last additions ----------
 add([None,"Ginger scallion chicken bowls","bowl",25,"Asian","chicken:0.75 greenonion:0.75 garlic soy:0.75 sesameoil:0.25 rice broccoli",[
@@ -880,19 +809,3 @@ pasta("Ravioli bake with beef","ravioli:0.625 groundbeef:0.75 marinara:0.5 mozz:
  "Layer the frozen ravioli, meat sauce and mozzarella in a 9x13 dish, 2 times, ending with sauce and cheese.",
  "Cover with foil and bake 30 minutes, then uncover and bake 10 to 15 more, until bubbly and the ravioli are tender."],tags="oven",minutes=55)
 
-dessert("Chocolate wacky cake","flour:3 sugar:1 cocoa:0.5 oil:1 vinegar:0.125",[
- "Heat the oven to 350°F and grease an 8x8 pan. This cake needs no eggs, milk or butter.",
- "Whisk the flour, sugar, cocoa, 1 teaspoon of baking soda and 1/2 teaspoon of salt.",
- "Stir in the oil, vinegar, 1 teaspoon of vanilla if you have it, and 1 cup of water until smooth.",
- "Bake until a toothpick comes out clean, 30 to 35 minutes."],45,"oven",4,True)
-dessert("Monkey bread","biscuits sugar:0.5 brownsugar:1.5 butter:1",[
- "Heat the oven to 350°F and grease a Bundt or 9x13 pan.","Cut each biscuit into quarters and shake them in a bag with the sugar and 2 teaspoons of cinnamon.",
- "Layer the pieces in the pan. Melt the butter with the brown sugar and pour it over.",
- "Bake until golden and cooked through, 30 to 35 minutes. Cool 10 minutes, then turn it out."],45,"oven",3,True)
-dessert("Ambrosia fruit salad","fruitcocktail:1 pineapple:0.5 marshmallows:0.6 yogurt:0.25",[
- "Drain the fruit cocktail and pineapple well.","Cut the marshmallows into small pieces with oiled scissors.",
- "Fold everything with the yogurt and chill at least 1 hour."],15,"",3)
-dessert("Chocolate pudding pie","graham:0.75 butter:0.75 sugar:0.25 pudding:1 milk:0.375",[
- "Mix the crushed graham crackers with the melted butter and sugar and press into a pie dish. Chill 15 minutes, or bake 8 minutes at 350°F for a firmer crust.",
- "Whisk the pudding mix with the cold milk for 2 minutes, until it starts to thicken.",
- "Pour into the crust and chill at least 3 hours. Top with whipped cream if you have it."],20,"",3)

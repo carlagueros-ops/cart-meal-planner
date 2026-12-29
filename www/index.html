@@ -8,16 +8,16 @@
 @font-face{font-family:"Big Shoulders";src:url(fonts/big-shoulders.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:"Big Shoulders Stencil";src:url(fonts/big-shoulders-stencil.woff2) format("woff2");font-weight:100 900;font-display:swap}
 @font-face{font-family:"Rubik";src:url(fonts/rubik.woff2) format("woff2");font-weight:300 900;font-display:swap}
-/* Sky, grass and a grocery shelf: light blue header, herb green actions, yellow price tags, tomato red for "over" and "no" */
+/* Sky, grass and a grocery shelf: light blue header, neutral gray page and actions, yellow price tags, tomato red for "over" and "no" */
 :root{color-scheme:light;
-  --page:#eef3ec;--surface:#fff;--ink:#17241c;--mute:#566a5d;--line:#d3ddd4;--track:#d0dbd2;
-  --herb:#1d6a42;--herb-ink:#fff;--herb-soft:#e0efe4;
-  --sky:#a8dcf6;--sky-ink:#123d29;--grass:#67c24a;--grass-d:#4ba337;
+  --page:#f0f1f2;--surface:#fff;--ink:#1e2124;--mute:#60666c;--line:#d9dcdf;--track:#d6d9dc;
+  --herb:#3b4046;--herb-ink:#fff;--herb-soft:#e7e9eb;
+  --sky:#a8dcf6;--sky-ink:#1e2327;--grass:#67c24a;--grass-d:#4ba337;
   --tag:#ffd43b;--tag-ink:#1f1a06;--tomato:#c3321e;--tomato-ink:#fff;
   --display:"Big Shoulders","Arial Narrow",sans-serif;--text:"Rubik",system-ui,sans-serif}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;
-  --page:#0f1612;--surface:#17211b;--ink:#e5eee8;--mute:#9bb0a2;--line:#2b3830;--track:#304036;
-  --herb:#7fd4a0;--herb-ink:#0c1a11;--herb-soft:#1c3125;
+  --page:#121314;--surface:#1d1f21;--ink:#e9ebec;--mute:#a3a8ad;--line:#313438;--track:#383b3f;
+  --herb:#c9cdd1;--herb-ink:#141516;--herb-soft:#2b2e31;
   --sky:#1c3550;--sky-ink:#ffe08a;--grass:#3f8a34;--grass-d:#2f6e27;
   --tomato:#ff8c78;--tomato-ink:#2a0b05}}
 *{box-sizing:border-box}
@@ -45,8 +45,8 @@ label{display:block;margin-bottom:1.15rem;font-size:.9rem;font-weight:600;color:
 input,select{display:block;width:100%;font:inherit;font-weight:400;font-size:1rem;margin-top:.35rem;padding:.65rem .8rem;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
 input::placeholder{color:var(--mute);opacity:.8}
 select{appearance:none;-webkit-appearance:none;padding-right:2.3rem;background-repeat:no-repeat;background-position:right .85rem center;background-size:12px 8px;
-  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%231d6a42' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
-@media(prefers-color-scheme:dark){select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%237fd4a0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}}
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%233b4046' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+@media(prefers-color-scheme:dark){select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23c9cdd1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}}
 input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--herb);outline-offset:2px}
 .two{display:grid;grid-template-columns:1fr 1.5fr;column-gap:.9rem}
 
@@ -55,10 +55,10 @@ input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visi
 .budget b{font-family:var(--display);font-weight:800;font-size:2.4rem;line-height:.9;color:var(--ink);font-variant-numeric:tabular-nums}
 input[type=range]{-webkit-appearance:none;appearance:none;height:32px;padding:0;margin:.4rem 0 0;border:0;background:transparent;cursor:pointer}
 input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:10px;background:linear-gradient(90deg,var(--herb) var(--fill,37.5%),var(--track) var(--fill,37.5%))}
-input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-9px;border-radius:50%;background:var(--tag);border:3px solid var(--herb);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-9px;border-radius:50%;background:var(--sky);border:3px solid var(--herb);box-shadow:0 1px 3px rgba(0,0,0,.25)}
 input[type=range]::-moz-range-track{height:10px;border-radius:10px;background:var(--track)}
 input[type=range]::-moz-range-progress{height:10px;border-radius:10px;background:var(--herb)}
-input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--tag);border:3px solid var(--herb)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--sky);border:3px solid var(--herb)}
 .ends{display:flex;justify-content:space-between;font-size:.8rem;font-weight:400;color:var(--mute)}
 
 /* Filters and settings */
@@ -82,13 +82,6 @@ fieldset.no .chip input:checked+span{background:var(--tomato);border-color:var(-
 fieldset.no .chip input:checked+span::before{content:"✕ "}
 .chip input:focus-visible+span{outline:3px solid var(--herb);outline-offset:2px}
 
-/* Dessert switch */
-.check{display:flex;align-items:center;gap:.8rem;color:var(--ink);font-size:1rem;font-weight:500;margin:.2rem 0 1.3rem;cursor:pointer}
-.check input{-webkit-appearance:none;appearance:none;flex:none;width:3rem;height:1.75rem;margin:0;padding:0;border:0;border-radius:99px;background:var(--track);position:relative;cursor:pointer;transition:background .15s}
-.check input::after{content:"";position:absolute;top:.22rem;left:.22rem;width:1.31rem;height:1.31rem;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:transform .15s}
-.check input:checked{background:var(--herb)}
-.check input:checked::after{transform:translateX(1.25rem)}
-
 /* Buttons, notes, links */
 button{width:100%;font:inherit;font-weight:600;padding:.85rem 1rem;border:0;border-radius:12px;background:var(--herb);color:var(--herb-ink);cursor:pointer}
 button:disabled{opacity:.5}
@@ -110,7 +103,6 @@ a{color:var(--herb);font-weight:700;overflow-wrap:anywhere}
 .dinfo{min-width:0}
 .dname{display:block;font-weight:600;font-size:1.06rem;line-height:1.3}
 .dmeta{display:block;color:var(--mute);font-size:.875rem;margin-top:.2rem}
-.dsweet{display:block;color:var(--herb);font-weight:600;font-size:.875rem;margin-top:.35rem}
 .tag{position:relative;display:flex;flex-direction:column;align-items:flex-end;min-width:5.6rem;padding:.45rem .7rem .45rem 1.45rem;background:var(--tag);color:var(--tag-ink);border-radius:3px;
   clip-path:polygon(.85rem 0,100% 0,100% 100%,.85rem 100%,0 50%)}
 .tag::before{content:"";position:absolute;left:.62rem;top:50%;width:.44rem;height:.44rem;margin-top:-.22rem;border-radius:50%;background:var(--surface)}
@@ -141,18 +133,18 @@ a{color:var(--herb);font-weight:700;overflow-wrap:anywhere}
 body.haskey .ai{display:block}
 #goai{margin-bottom:.5rem}
 dialog{border:0;border-radius:18px;padding:1.25rem;max-width:22rem;background:var(--surface);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.35)}
-dialog::backdrop{background:rgba(8,20,13,.5)}
+dialog::backdrop{background:rgba(12,13,14,.5)}
 dialog p{margin:0 0 1rem}
 .btns{display:flex;gap:.75rem}
 .btns button{flex:1}
-#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(30rem,calc(100% - 2rem));display:flex;align-items:center;gap:1rem;padding:.8rem 1rem;border-radius:14px;background:#17241c;color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.3);z-index:10}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(30rem,calc(100% - 2rem));display:flex;align-items:center;gap:1rem;padding:.8rem 1rem;border-radius:14px;background:#1e2124;color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.3);z-index:10}
 #toast span{flex:1}
 #toast button{width:auto;padding:.4rem .95rem;background:var(--tag);color:var(--tag-ink);border:0;border-radius:99px;font-weight:800}
 #recText{margin-top:2.4rem}
 #ver button{margin-left:.25rem}
-@media(prefers-reduced-motion:reduce){.dish.arrive{animation:none}details.box>summary::after,.check input,.check input::after{transition:none}}
+@media(prefers-reduced-motion:reduce){.dish.arrive{animation:none}details.box>summary::after{transition:none}}
 </style></head><body>
-<header class="sky"><div><div class="words"><h1>Bulk Mania</h1><p class="sub">Cheap batches of bowls and pasta, cheapest first.</p></div><img src="chicken.svg" alt="" width="884" height="680"></div></header>
+<header class="sky"><div><div class="words"><h1>Bulk Mania</h1><p class="sub">Get your grub on brother!</p></div><img src="chicken.svg" alt="" width="884" height="680"></div></header>
 <svg class="grass" viewBox="0 0 400 22" preserveAspectRatio="none" aria-hidden="true"><path d="M0,10 Q25,2 50,9 T100,9 T150,9 T200,9 T250,9 T300,9 T350,9 T400,9 V22 H0 Z"/></svg>
 <main>
 <div class="two">
@@ -161,7 +153,6 @@ dialog p{margin:0 0 1rem}
 </div>
 <label class="budget"><span class="bhead"><span>Budget for the batch</span><b id="budgetVal">$50</b></span><input id="budget" type="range" min="20" max="100" step="5" value="50" aria-describedby="budgetVal"><span class="ends"><span>$20</span><span>$100</span></span></label>
 <details class="box"><summary>Filters<small id="pickSum">Bowls or pasta, protein, excludes, cuisine, diet and cooking</small></summary><div id="picks"></div></details>
-<label class="check"><input id="dessert" type="checkbox">Add a cheap dessert if it’s still in budget</label>
 <label>Already have (pantry, fridge, freezer)<input id="pantry" placeholder="Rice, onions, frozen chicken…"></label>
 <label class="ai">Add from a photo of your fridge or pantry (uses AI)<input id="photo" type="file" accept="image/*" multiple></label>
 <label>Must-haves and foods to skip<input id="notes" placeholder="Chicken, rice, no mushrooms"><span class="hint" id="notesHint"></span></label>
@@ -199,8 +190,8 @@ function useData(d,online){ING=d.ING;RECIPES=d.RECIPES;BYID=d.BYID;recipesUpdate
 function niceDate(s){const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||"");return m?new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString([],{month:"short",day:"numeric"}):""}
 function recipeLine(note){
   const e=$("recText");if(!e)return;
-  const n=RECIPES.filter(r=>r.type!=="dessert").length,dz=RECIPES.length-n,when=niceDate(recipesUpdated);
-  e.textContent=note||`${n} dishes and ${dz} desserts${recipesOnline?" from the online list":""}${when?", updated "+when:""}.`;
+  const n=RECIPES.filter(r=>r.type!=="dessert").length,when=niceDate(recipesUpdated);
+  e.textContent=note||`${n} dishes${recipesOnline?" from the online list":""}${when?", updated "+when:""}.`;
 }
 { /* Start with the newer of the built-in list and the last one downloaded */
   const starter=buildData(window.STARTER);
@@ -252,8 +243,6 @@ const storeMult=s=>{const m=STORES.find(x=>x[0]===s);return m?m[1]:1};
   const show=()=>{$("budgetVal").textContent="$"+b.value;b.style.setProperty("--fill",((b.value-20)/80*100)+"%")};show();
   b.addEventListener("input",show);
 }
-$("dessert").checked=store_.get("dessert")==="1";
-$("dessert").onchange=()=>{store_.set("dessert",$("dessert").checked?"1":"0");render()};
 function keyState(){document.body.classList.toggle("haskey",!!$("apikey").value.trim())}
 keyState();
 const groups={
@@ -302,8 +291,8 @@ function containsText(r){const c=Object.keys(CONTAINS).filter(k=>r.flags.include
 const NAMED={chicken:["chicken","chickenbreast","rotisserie"],"chicken breast":["chickenbreast"],"chicken thigh":["chicken"],
   turkey:["groundturkey"],"ground turkey":["groundturkey"],beef:["groundbeef","meatballs","chuck","roundroast","sirloin"],
   "ground beef":["groundbeef"],hamburger:["groundbeef"],steak:["sirloin"],
-  cheese:["cheese","mozz","parmesan","feta","ricotta","creamcheese","alfredo","tortellini","ravioli"],
-  bean:["blackbeans","pintos","kidney","refried","chickpeas"],rice:["rice"],potato:["potatoes"],"sweet potato":["sweetpot"],
+  cheese:["cheese","mozz","parmesan","feta","ricotta","creamcheese","alfredo","tortellini","ravioli","quesofresco"],
+  bean:["blackbeans","pintos","kidney","refried","chickpeas"],rice:["rice","brownrice"],"brown rice":["brownrice"],potato:["potatoes"],"sweet potato":["sweetpot"],
   tomato:["tomato","cannedtom","rotel","tomatopaste","marinara","salsa","ketchup"]};
 const KINDS={bowl:r=>r.type==="bowl",pasta:r=>r.type==="pasta",spicy:isSpicy,
   noodle:r=>r.items.some(x=>["eggnoodles","noodles","ramen"].includes(x.id))||/noodle|lo mein|ramen|yakisoba/i.test(r.name),
@@ -383,7 +372,7 @@ function inPantry(id,pantry){
 }
 function prefs(){
   const b=+$("budget").value;
-  const p={servings:Math.round(+$("servings").value),budget:b>0?b:Infinity,store:$("store").value,picks:picked(),notes:notesInfo($("notes").value),pantry:$("pantry").value.toLowerCase(),dessert:$("dessert").checked};
+  const p={servings:Math.round(+$("servings").value),budget:b>0?b:Infinity,store:$("store").value,picks:picked(),notes:notesInfo($("notes").value),pantry:$("pantry").value.toLowerCase()};
   p.mult=storeMult(p.store);return p;
 }
 function dietOk(r,p,main){
@@ -410,7 +399,6 @@ function fitsMain(r,p){
   if(!p.notes.mustUsed.every(g=>g.some(w=>wordHits(w,r))))return false;
   return true;
 }
-const fitsDessert=(r,p)=>r.type==="dessert"&&dietOk(r,p,false)&&ovenOk(r,p)&&!p.notes.skipUsed.some(w=>wordHits(w,r));
 
 /* ---------- Cost: whole packages, minus what's at home ---------- */
 function shop(parts,p){
@@ -430,15 +418,11 @@ function shop(parts,p){
 function compute(p){
   const list=RECIPES.filter(r=>fitsMain(r,p)).map(r=>({r,s:shop([[r,p.servings]],p)}));
   list.sort((a,b)=>a.s.total-b.s.total||a.s.used-b.s.used);
-  const sweets=p.dessert?RECIPES.filter(r=>fitsDessert(r,p)):[];
-  for(const m of list){
-    m.fit=sweets.map(d=>({d,s:shop([[m.r,p.servings],[d,p.servings]],p)})).filter(x=>x.s.total<=p.budget+1e-9).sort((a,b)=>a.s.total-b.s.total||a.s.used-b.s.used);
-  }
   return list;
 }
 
 /* ---------- Amounts for the batch ---------- */
-const COUNTED=/^(jalapeños|biscuits|rolls|wafers|sheets|eggs|onions|cloves|peppers|tomatoes|hearts|cucumber|stalks|zucchini|lemons|limes|sweet potatoes|apples|bananas|tortillas|meatballs|marshmallows|fillets|bay leaves)$/;
+const COUNTED=/^(avocados|jalapeños|biscuits|rolls|wafers|sheets|eggs|onions|cloves|peppers|tomatoes|hearts|cucumber|stalks|zucchini|lemons|limes|sweet potatoes|apples|bananas|tortillas|meatballs|marshmallows|fillets|bay leaves)$/;
 function quarter(x){
   const w=Math.floor(x+1e-9),r=x-w,f=r<.125?"":r<.375?"¼":r<.625?"½":r<.875?"¾":"";
   const whole=r>=.875?w+1:w;
@@ -461,7 +445,7 @@ function amounts(r,n){return r.items.map(x=>amountText(x.id,x.q*n))}
 
 /* ---------- Showing the results ---------- */
 let showMore=false,showOver=false,aiIdea=null;
-const openIds=new Set(),dPick={};
+const openIds=new Set();
 /* Swipe a dish sideways to hide it; the next one moves up to take its place */
 let hiddenIds=new Set();try{hiddenIds=new Set(JSON.parse(store_.get("bm:hidden")||"[]"))}catch(e){}
 const saveHidden=()=>store_.set("bm:hidden",JSON.stringify([...hiddenIds]));
@@ -515,7 +499,6 @@ try{aiIdea=JSON.parse(store_.get("bm:ai")||"null")}catch(e){}
 const timeText=m=>m>=60?(Math.round(m/30)/2)+" hr":m+" min";
 const macroLine=m=>m?`${m[0]} calories · ${m[1]} g protein · ${m[2]} g carbs · ${m[3]} g fat`:"Macros not available";
 function storageText(r,n){
-  if(r.type==="dessert")return `Keeps ${r.keeps} days covered in the fridge${r.freezes?", and freezes up to 3 months":""}.`;
   return `Divide into ${n} containers. Let it cool, then refrigerate within 2 hours. Keeps ${r.keeps} days in the fridge${r.freezes?" and freezes up to 3 months":""}. Reheat until steaming hot (165°F).`;
 }
 function shopRows(box,s,p,limit){
@@ -548,27 +531,19 @@ function macroBox(title,m){
   box.append(g);return box;
 }
 function card(m,p,isOver){
-  const r=m.r,fit=m.fit||[],f=fit.length?fit[(dPick[r.id]||0)%fit.length]:null;
+  const r=m.r;
   const a=el("article","dish"+(isOver?" isover":"")),head=el("button","dhead"),open=openIds.has(r.id);
   head.type="button";head.setAttribute("aria-expanded",String(open));
   const info=el("span","dinfo");
   info.append(el("span","dname",r.name),el("span","dmeta",[r.type==="bowl"?"Bowl":"Pasta",timeText(r.mins),r.freezes?"freezes":""].filter(Boolean).join(", ")));
   if(r.macros)info.append(el("span","dmeta",r.macros[0]+" cal, "+r.macros[1]+" g protein"));
-  if(f)info.append(el("span","dsweet",`+ ${f.d.name} for ${money(f.s.total-m.s.total)} more, ${money(f.s.total)} total`));
-  else if(p.dessert&&!isOver&&isFinite(p.budget))info.append(el("span","dmeta","No dessert fits the budget with this one."));
   head.append(info,priceTag(m.s.total,m.s.total/p.servings));
   const body=el("div","dbody");body.hidden=!open;
   body.append(macroBox("Per serving, estimated",r.macros));
   body.append(el("p","note",containsText(r)+" Brands vary, so check labels if you have allergies."));
-  if(f){body.append(macroBox(f.d.name+", per serving",f.d.macros));body.append(el("p","note",f.d.name+": "+containsText(f.d).replace(/^U/,"u")))}
-  body.append(el("h3",null,"Shopping list"+(f?" (dish and dessert)":"")));
-  shopRows(body,f?f.s:m.s,p,p.budget);
+  body.append(el("h3",null,"Shopping list"));
+  shopRows(body,m.s,p,p.budget);
   recipeBlock(body,r,p.servings);
-  if(f){
-    body.append(el("h2",null,"Dessert: "+f.d.name));
-    recipeBlock(body,f.d,p.servings);
-    if(fit.length>1){const b=el("button","ghost","Different dessert ("+fit.length+" fit)");b.type="button";b.onclick=()=>{dPick[r.id]=(dPick[r.id]||0)+1;render()};body.append(b)}
-  }
   const hide=el("button","ghost","Hide this dish and show another");hide.type="button";hide.style.marginTop=".75rem";hide.onclick=()=>hideDish(r);body.append(hide);
   head.onclick=()=>{const now=body.hidden;body.hidden=!now;head.setAttribute("aria-expanded",String(now));if(now)openIds.add(r.id);else openIds.delete(r.id)};
   a.append(head,body);swipeable(a,()=>hideDish(r));

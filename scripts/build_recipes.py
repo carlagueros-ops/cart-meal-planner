@@ -3,6 +3,7 @@
 import json, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import more_recipes
+import new_bowls
 
 # id: [name, package price, servings per package, flags, extra pantry words, [amount per package, unit]]
 ING = {
@@ -91,7 +92,7 @@ ING = {
   "beefbroth":["Beef broth (32 oz)",2.50,16,"","beef broth",[4,"cups"]],
   "greenchiles":["Diced green chiles (4 oz can)",1.25,9,"","green chile",[1,"can"]],
   "tomatopaste":["Tomato paste (6 oz can)",1.00,10,"","tomato paste",[10,"tbsp"]],
-  # desserts
+  # baking and sweet staples (only the ones a recipe uses are written to recipes.json)
   "browniemix":["Brownie mix",1.75,16,"g","brownie",[1,"box"]],
   "cakemix":["Cake mix",1.50,16,"g","cake mix",[1,"box"]],
   "pudding":["Instant pudding mix",1.25,4,"","pudding",[1,"box"]],
@@ -467,56 +468,6 @@ R = [
  "Stir-fry the sliced chicken in oil in batches until 165°F, about 6 minutes.",
  "Add the frozen veggies and garlic and stir-fry 5 minutes.",
  "Add the spaghetti and soy sauce and toss until hot, 2 minutes."],4,False],
-# ---------- Desserts ----------
-["box-brownies","Box brownies","dessert",40,"oven","browniemix:2 eggs:0.125 oil:1.47",[
- "Heat the oven as the box says, usually 350°F, and grease the pan.",
- "Stir the mix with the eggs, oil and water as the box says.",
- "Bake as the box says, until a toothpick comes out with a few crumbs. Cool before cutting."],4,True],
-["sheet-cake-squares","Sheet cake squares","dessert",45,"oven","cakemix:2 eggs:0.1875 oil:1.47",[
- "Heat the oven as the box says and grease a 9x13 pan.",
- "Beat the mix with the eggs, oil and water as the box says.",
- "Bake as the box says, until a toothpick comes out clean. Cool and cut into squares."],4,True],
-["pudding-cups","Pudding cups","dessert",10,"","pudding milk:0.5",[
- "Whisk the pudding mix with the cold milk as the box says, about 2 minutes.",
- "Spoon into small cups and chill at least 5 minutes, until set."],4,False],
-["gelatin-cups","Gelatin cups","dessert",10,"","gelatin",[
- "Stir the mix into boiling water until dissolved, then add cold water as the box says.",
- "Pour into small cups and chill until firm, about 4 hours."],5,False],
-["stovetop-rice-pudding","Stovetop rice pudding","dessert",40,"","rice:0.35 milk:0.75 sugar:0.7",[
- "Put the rice, milk, sugar and a pinch of salt in a heavy pot and bring to a gentle simmer.",
- "Cook on low, stirring often so it doesn't stick, until thick and the rice is soft, 30 to 35 minutes.",
- "Stir in cinnamon or vanilla if you have them. Eat warm or chilled."],4,False],
-["peanut-butter-cookies","3-ingredient peanut butter cookies","dessert",20,"oven","pb sugar eggs:0.07",[
- "Heat the oven to 350°F and line a baking sheet.",
- "Mix the peanut butter, sugar and egg until smooth.",
- "Roll into balls, set them 2 inches apart and press with a fork.",
- "Bake until set at the edges, 10 to 12 minutes. Cool on the sheet."],5,True],
-["no-bake-oat-bites","No-bake peanut butter oat bites","dessert",15,"","oats:0.6 pb:0.5 honey:0.5 chips:0.25",[
- "Stir the oats, peanut butter, honey and chocolate chips together.",
- "Roll into bite-size balls.",
- "Chill at least 30 minutes, until firm. Keep them in the fridge."],5,True],
-["banana-oat-cookies","Banana oat cookies","dessert",25,"oven","banana:0.4 oats:0.45 chips:0.25",[
- "Heat the oven to 350°F and line a baking sheet.",
- "Mash the bananas, then stir in the oats and chocolate chips.",
- "Scoop spoonfuls onto the sheet and flatten a little.",
- "Bake until golden at the edges, about 15 minutes."],4,True],
-["apple-crisp","Apple crisp","dessert",50,"oven","apples oats:0.3 butter:0.75 brownsugar flour",[
- "Heat the oven to 375°F.",
- "Slice the apples into a baking dish and toss with cinnamon if you have it.",
- "Mix the oats, flour, brown sugar and melted butter into crumbs and sprinkle over the apples.",
- "Bake until bubbly and golden, 35 to 40 minutes."],4,True],
-["crispy-rice-treats","Crispy rice treats","dessert",15,"","cereal marshmallows butter:0.25",[
- "Melt the butter in a large pot over low heat. Add the marshmallows and stir until melted.",
- "Take it off the heat and stir in the cereal until coated.",
- "Press into a greased pan with a buttered spatula. Cool, then cut into squares."],3,False],
-["yogurt-berry-parfait-cups","Yogurt berry parfait cups","dessert",10,"","yogurt berries:0.5 granola:0.5",[
- "Thaw the berries in the fridge, or microwave them for 30 seconds.",
- "Layer the yogurt and berries in cups.",
- "Add the granola when you eat them so it stays crunchy."],3,False],
-["cinnamon-sugar-tortilla-crisps","Cinnamon sugar tortilla crisps","dessert",20,"oven af","flourtort:0.5 butter:0.5 sugar:0.5",[
- "Heat the oven to 375°F.",
- "Brush the tortillas with melted butter and sprinkle with the sugar and cinnamon if you have it.",
- "Cut into wedges and bake on sheet pans until crisp, 8 to 10 minutes. Or air fry at 350°F in batches, 4 to 5 minutes."],5,False],
 ]
 
 # ---------- The 5 most-rated barbacoa recipes online, as bowls (steps in our own words) ----------
@@ -608,6 +559,8 @@ recipes = []
 ids = set()
 ING.update(more_recipes.ING_ADD)
 MACROS.update(more_recipes.MACROS_ADD)
+ING.update(new_bowls.ING_ADD)
+MACROS.update(new_bowls.MACROS_ADD)
 def per_serving(ings):
     t = [0, 0, 0, 0]
     for part in ings.split():
@@ -615,12 +568,12 @@ def per_serving(ings):
         q = float(q) if q else 1.0
         for k in range(4): t[k] += q / ING[i][2] * MACROS[i][k]
     return t
-for row in more_recipes.R:
+for row in more_recipes.R + new_bowls.R:
     if row[2] != "dessert":
         m = per_serving(row[5])
         extra = [t for t, ok in (("hp", m[1] >= 30), ("lc", m[2] <= 20)) if ok and t not in row[4].split()]
         row[4] = (row[4] + " " + " ".join(extra)).strip()
-for row in R + BARBACOA + more_recipes.R:
+for row in R + BARBACOA + more_recipes.R + new_bowls.R:
     rid,name,typ,mins,tags,ings,steps,keeps,freezes = row[:9]
     source = row[9] if len(row) > 9 else None
     ings = tweak(rid, ings)
@@ -642,19 +595,20 @@ for row in R + BARBACOA + more_recipes.R:
 EXTRA = {"soy":"y","teriyaki":"y","gochujang":"y","meatballs":"y","chips":"y","browniemix":"y","cakemix":"y","creamsoup":"y",
          "currycube":"y","pesto":"t","granola":"t","coconut":"k","redcurry":"f"}
 EXTRA.update(more_recipes.EXTRA_ADD)
+EXTRA.update(new_bowls.EXTRA_ADD)
 ing = {}
 for k,v in ING.items():
     if k in used:
         assert k in MACROS, k
         ing[k] = v + [MACROS[k], EXTRA.get(k,"")]
-about = ("Bowl and pasta dishes for bulk meal prep, with rough prices, for the Cart Meal Planner app. "
+about = ("Bowl and pasta dishes for bulk meal prep, with rough prices, for the Bulk Mania app. "
          "The app downloads this file each time it opens. "
          "ingredients: id -> [name, price of the whole package in USD, servings per package, flags, extra pantry words, [amount in a package, unit], [calories, protein g, carbs g, fat g in the whole package], more allergens]. "
          "Flags: m meat, c chicken, d milk, e egg, g wheat/gluten, n peanut, s shellfish. More allergens: t tree nut, f fish, y soy, z sesame, k coconut (typical of common US brands). "
-         "Recipes: type is bowl, pasta or dessert; ingredients are ids with servings per serving (no number means 1); "
+         "Recipes: type is bowl or pasta; ingredients are ids with servings per serving (no number means 1); "
          "keeps is days in the fridge; freezes is true or false; source (optional) credits the recipe it is based on. "
          "Tags: a cuisine as named in the app, plus hp high protein, lc low carb, sc slow cooker, ip Instant Pot, af air fryer, oven needs an oven.")
-lines = ['{', '  "updated": "2026-12-29T19:00",', '  "about": ' + json.dumps(about) + ',', '  "ingredients": {']
+lines = ['{', '  "updated": "2026-12-29T21:30",', '  "about": ' + json.dumps(about) + ',', '  "ingredients": {']
 lines.append(",\n".join('    ' + json.dumps(k) + ': ' + json.dumps(v) for k,v in ing.items()))
 lines += ['  },', '  "recipes": [']
 lines.append(",\n".join('    ' + json.dumps(r, ensure_ascii=False) for r in recipes))

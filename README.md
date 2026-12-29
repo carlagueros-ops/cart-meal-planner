@@ -1,39 +1,64 @@
 # Cart Meal Planner (Android)
 
-Your meal planner as an Android app. GitHub builds the APK for you, so you don't need anything installed on your computer.
+Enter a budget, a store, how many people and days, and get meals with a priced
+grocery list. Free, from a built-in recipe list. AI is optional.
 
-## 1. Put this project on GitHub
+## Install (first time only)
 
-1. Sign in at github.com and create a new repository (for example `cart-meal-planner`). It can be private.
-2. On the new repo's page, choose **uploading an existing file**.
-3. Drag in everything from this folder, **including the `.github` folder**. It holds the build instructions, and on some computers it's hidden: on a Mac press Cmd+Shift+. in Finder, and on Windows turn on View > Hidden items.
-4. Click **Commit changes**.
+1. On your phone, open the **Releases** page of this repo and tap **cart-meal-planner.apk**.
+2. Open it and allow installs from your browser or Files when Android asks.
+3. Tap **Install**. Play Protect may warn about an unknown app, which is normal
+   for an app you built yourself.
 
-## 2. Get the APK
+If an older Cart Meal Planner is already on the phone and Android says the app
+isn't installed, uninstall the old one first (long-press its icon > Uninstall).
+Each APK build is signed with a new throwaway key, so a new APK can't install
+over an old one. You'll rarely need one, because the app updates itself.
 
-1. Open the repo's **Actions** tab. A "Build APK" run starts on its own and takes about 5 minutes.
-2. When it shows a green check, open the run and download **cart-meal-planner-apk** under Artifacts.
-3. It downloads as a .zip. Unzip it to get `cart-meal-planner.apk`.
+## Updates
 
-If the run didn't start, go to Actions > Build APK > **Run workflow**.
+The app updates itself, like Fast Food Deals:
 
-## 3. Install it on your phone
+- **New versions:** every change pushed to `main` is built and published to the
+  `app-pages` branch. When the app opens, it downloads the new version and shows
+  **App update ready > Use it now**. If you don't tap it, it switches the next
+  time you open the app. If a version fails to start, it goes back to the last
+  one that worked and skips the broken one.
+- **Recipes:** `recipes.json` in this repo is the recipe list. The app downloads
+  it each time it opens, so new or edited recipes show up without an app update.
+  The app keeps the last list it got, so it works offline.
 
-1. Copy the APK to your phone, or download it there directly from GitHub.
-2. Open it. Android will ask you to allow installs from that app (your browser or Files). Allow it.
-3. Tap **Install**. Play Protect may warn about an unknown app. That's normal for apps you build yourself.
+You only need a new APK if the app says **The newest version needs a new APK**.
 
-## 4. Using it
+## Adding recipes
 
-The app is free and works without any setup. It builds plans from 100+ built-in budget recipes, with estimated prices.
+Edit `recipes.json` on GitHub and commit. Each recipe is one line:
 
-**Optional AI:** open **AI settings** at the bottom, paste an Anthropic API key (from console.anthropic.com), and pick a model. That turns on fridge photos, AI-made plans and recipes for AI meals. The app asks before every AI use and shows the cost.
+```json
+{"id":"my-chili","name":"My chili","meals":"d","minutes":45,"tags":"American Soups sc","ingredients":"groundbeef:0.5 kidney cannedtom onion:0.5","steps":["First step.","Second step."]}
+```
 
-## Making changes
+- `id`: unique, lowercase letters, numbers and dashes.
+- `meals`: `b` breakfast, `l` lunch, `d` dinner, or several like `ld`.
+- `tags`: a cuisine and cravings as named in the app, plus `hp` high protein,
+  `lc` low carb, `sc` slow cooker, `af` air fryer, `mw` microwave, `oven`.
+- `ingredients`: ids from the `ingredients` list, each with servings per person
+  (`:0.5` is half a serving, no number means 1). Add a new ingredient there as
+  `"id": ["Name (size)", package price, servings per package, flags, pantry words]`.
+  Flags: `m` meat or fish, `s` seafood, `c` chicken, `d` dairy, `e` egg,
+  `g` gluten, `n` peanut. The diet filters depend on them.
 
-Edit `www/index.html` (the app) or `www/recipes.js` (the recipes and prices) on GitHub. Every save to `main` builds a fresh APK. Download it from the repo's Releases page and install it over the old one. Your settings and last plan are kept.
+A recipe with a mistake is skipped by the app. The build also checks the file and
+fails with a message saying what's wrong.
 
-## Notes
+## Optional AI
 
-- This is a debug build, which is fine for your own phone but not for the Play Store.
-- Keep the repo private if you ever put anything personal in it. Your API key is never stored in the code.
+Open **AI settings** at the bottom of the app and paste an Anthropic API key
+(from console.anthropic.com). That turns on fridge photos, AI-made plans and
+recipes for AI meals. The app asks before every AI use and shows the cost.
+
+## Files
+
+- `www/`: the app pages (`index.html`, `data.js`, `updater.js`).
+- `recipes.json`: recipes and prices.
+- `scripts/`: build checks and publishing.

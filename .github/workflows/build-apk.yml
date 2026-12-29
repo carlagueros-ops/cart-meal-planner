@@ -8,6 +8,11 @@ on:
 permissions:
   contents: write
 
+# One build at a time, so versions publish in order
+concurrency:
+  group: build
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -18,7 +23,7 @@ jobs:
         with:
           node-version: 24
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: 21
@@ -27,12 +32,23 @@ jobs:
         with:
           packages: platform-tools
 
+      - name: Stamp the version
+        run: echo "window.APP_VERSION = ${{ github.run_number }};" > www/version.js
+
+      - name: Make the built-in recipe list from recipes.json
+        run: node scripts/starter.mjs
+
+      - name: Check the page scripts and recipes
+        run: node scripts/check.mjs
+
       - name: Install packages
         run: npm ci
 
       - name: Create the Android project
         run: |
           npx cap add android
+          sed -i "s/versionCode 1$/versionCode ${{ github.run_number }}/; s/versionName \"1.0\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
+          grep -n "versionCode\|versionName" android/app/build.gradle
           npx cap sync android
 
       - name: Build the APK
@@ -54,4 +70,15 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest cart-meal-planner.apk --title "Latest APK" --notes "Built from ${GITHUB_SHA::7}. Tap cart-meal-planner.apk below to download."
+          gh release create latest cart-meal-planner.apk --title "Latest APK" --notes "Version ${{ github.run_number }}. You only need this for a first install: the app updates itself after that. Tap cart-meal-planner.apk below to download."
+
+      - name: Publish the app pages, for the app's self-update
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node scripts/pages.mjs pages ${{ github.run_number }}
+          cd pages
+          git init -q -b app-pages
+          git add -A
+          git -c user.name="github-actions[bot]" -c user.email="41898333+github-actions[bot]@users.noreply.github.com" commit -q -m "App pages, version ${{ github.run_number }}"
+          git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" app-pages

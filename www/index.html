@@ -7,6 +7,7 @@
 :root{color-scheme:light;--bg:#fff;--ink:#171a18;--mute:#6a706c;--line:#e4e7e5;--go:#17603f;--on:#fff;--bad:#a3261b;--card:#f4f6f5}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#121413;--ink:#eceeed;--mute:#9aa19d;--line:#2b302d;--go:#7fcea5;--on:#121413;--bad:#ff9a8f;--card:#1c201e}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html{background:var(--bg)}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,sans-serif;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
 main{max-width:32rem;margin:auto;padding:2rem 1.25rem}
@@ -46,11 +47,16 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 dialog p{margin:0 0 1rem}
 .btns{display:flex;gap:.75rem}
 .btns button{flex:1}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(30rem,calc(100% - 2rem));display:flex;align-items:center;gap:1rem;padding:.8rem 1rem;border-radius:10px;background:var(--ink);color:var(--bg);box-shadow:0 6px 24px rgba(0,0,0,.3);z-index:10}
+#toast span{flex:1}
+#toast button{width:auto;padding:.35rem .8rem;background:none;color:var(--bg);border:1px solid var(--bg);font-weight:600}
+#recText{margin-top:2rem}
+#ver button{margin-left:.25rem}
 </style></head><body><main>
 <h1>What can I eat for this much?</h1>
 <div class="two">
 <label>Budget ($)<input id="budget" type="number" min="5" inputmode="decimal" value="75"></label>
-<label>Store<input id="store" placeholder="Walmart, Aldi…"></label>
+<label>Store<select id="store"></select></label>
 <label>People<input id="people" type="number" min="1" value="1"></label>
 <label>Days<input id="days" type="number" min="1" max="7" value="5"></label>
 </div>
@@ -71,15 +77,65 @@ dialog p{margin:0 0 1rem}
 </select></label>
 <p class="note" id="spent"></p>
 </details>
+<p class="note" id="recText"></p>
+<p class="note" id="ver"><span id="verText"></span><button id="verCheck" class="small" type="button" hidden>Check for updates</button></p>
 </main>
 <dialog id="ask"><p id="askText"></p><div class="btns"><button id="askNo" class="ghost" type="button" style="margin:0">Cancel</button><button id="askYes" type="button">Continue</button></div></dialog>
-<script src="recipes.js"></script>
+<script src="version.js"></script>
+<script src="starter.js"></script>
+<script src="data.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 const store_={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
 const money=n=>"$"+n.toFixed(2);
 const SLOTS=["breakfast","lunch","dinner"],CODE={breakfast:"b",lunch:"l",dinner:"d"};
 
+/* ---------- Recipes: built into the app, plus the online list on GitHub ---------- */
+const RECIPE_FEED="https://raw.githubusercontent.com/carlagueros-ops/cart-meal-planner/main/recipes.json";
+let ING={},RECIPES=[],BYID={},recipesUpdated="",recipesOnline=false;
+function useData(d,online){ING=d.ING;RECIPES=d.RECIPES;BYID=d.BYID;recipesUpdated=d.updated;recipesOnline=online;recipeLine()}
+function niceDate(s){const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||"");return m?new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString([],{month:"short",day:"numeric"}):""}
+function recipeLine(note){
+  const e=$("recText");if(!e)return;
+  const when=niceDate(recipesUpdated);
+  e.textContent=note||`${RECIPES.length} recipes${recipesOnline?" from the online list":""}${when?", updated "+when:""}.`;
+}
+{ /* Start with the newer of the built-in list and the last one downloaded */
+  const starter=buildData(window.STARTER);
+  let cached=null;try{const t=store_.get("recipes:feed");if(t)cached=buildData(JSON.parse(t))}catch(e){}
+  if(cached&&cached.RECIPES.length>=10&&cached.updated>=starter.updated)useData(cached,true);else useData(starter,false);
+}
+let recipeBusy=false;
+async function checkRecipes(manual){
+  if(recipeBusy)return;recipeBusy=true;
+  if(manual)recipeLine("Checking for new recipes…");
+  try{
+    const res=await fetch(RECIPE_FEED+"?t="+Date.now(),{cache:"no-store"});
+    if(!res.ok)throw new Error("feed");
+    const text=await res.text(),d=buildData(JSON.parse(text));
+    store_.set("recipes:checked",String(Date.now()));
+    if(d.RECIPES.length<10)throw new Error("too few");
+    if(text!==store_.get("recipes:feed")||!recipesOnline){
+      const before=new Set(RECIPES.map(r=>r.id)),added=d.RECIPES.filter(r=>!before.has(r.id)).length;
+      store_.set("recipes:feed",text);useData(d,true);
+      if(added&&window.appToast)appToast(added===1?"1 new recipe added.":added+" new recipes added.");
+    }
+    recipeLine();
+  }catch(e){recipeLine();if(manual&&window.appToast)appToast("Couldn’t get the online recipe list. Using the saved one.")}
+  recipeBusy=false;
+}
+setTimeout(checkRecipes,1500);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-(+store_.get("recipes:checked")||0)>36e5)checkRecipes()});
+$("verCheck").addEventListener("click",()=>checkRecipes(true));
+
+/* ---------- Stores: [name, price level vs. Walmart, product search link] ---------- */
+const STORES=[["Albertsons",1.15],["Aldi",.88,"https://www.aldi.us/results?q="],["Food Lion",1],["H-E-B",.95],["Hy-Vee",1.1],["Jewel-Osco",1.15],["Kroger",1.05,"https://www.kroger.com/search?query="],["Meijer",1],["Publix",1.2],["Safeway",1.15],["Target",1.08,"https://www.target.com/s?searchTerm="],["Trader Joe’s",1],["Walmart",1,"https://www.walmart.com/search?q="],["Whole Foods",1.3],["Other store",1]];
+for(const [name] of STORES){const o=document.createElement("option");o.value=o.textContent=name;$("store").append(o)}
+{ /* Match what was typed before this was a list */
+  const old=(store_.get("store")||"").toLowerCase().replace(/[^a-z]/g,"");
+  const hit=old&&STORES.find(([n])=>{const k=n.toLowerCase().replace(/[^a-z]/g,"");return old.includes(k)||k.includes(old)});
+  store_.set("store",hit?hit[0]:(old?"Other store":"Walmart"));
+}
 /* ---------- Saved inputs and chips ---------- */
 ["budget","store","people","days","notes","pantry","apikey","model"].forEach(k=>{
   const v=store_.get(k);if(v!==null)$(k).value=v;
@@ -105,8 +161,7 @@ const picked=()=>new Set([...document.querySelectorAll("#picks input:checked")].
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[href^='http']");if(a){e.preventDefault();window.location.href=a.href}});
 
 /* ---------- Built-in planner (free, works offline) ---------- */
-const STORE_MULT=[["aldi",.88],["walmart",1],["heb",.95],["h-e-b",.95],["kroger",1.05],["target",1.08],["meijer",1],["safeway",1.15],["publix",1.2],["whole foods",1.3]];
-function storeMult(s){s=s.toLowerCase();const m=STORE_MULT.find(([k])=>s.includes(k));return m?m[1]:1}
+function storeMult(s){const m=STORES.find(x=>x[0]===s);return m?m[1]:1}
 const MEAT_WORDS={fish:"s",seafood:"s",shellfish:"s",meat:"m",dairy:"d",egg:"e",eggs:"e",gluten:"g",wheat:"g",peanut:"n",peanuts:"n",nuts:"n"};
 const NAMED={pork:["pork","bacon","ham","sausage","smoked"],beef:["groundbeef"],chicken:["chicken","chickenbreast"],turkey:["groundturkey","turkeydeli"],shrimp:["shrimp"],salmon:["salmon"],tuna:["tuna"],cheese:["cheese","mozz","parmesan","feta","creamcheese"],beans:["blackbeans","pintos","chickpeas"],spicy:["gochujang","curry"]};
 function readNotes(text){
@@ -160,7 +215,7 @@ function candidates(slot,p){
 }
 function groceries(days,p){
   const need={};
-  for(const d of days)for(const s of SLOTS){const m=d[s];if(m&&m.rid!=null)for(const x of RECIPES[m.rid].items)need[x.id]=(need[x.id]||0)+x.q*p.people}
+  for(const d of days)for(const s of SLOTS){const m=d[s],r=m&&m.rid!=null&&BYID[m.rid];if(r)for(const x of r.items)need[x.id]=(need[x.id]||0)+x.q*p.people}
   const items=[],have=[];
   for(const [id,q] of Object.entries(need)){
     if(id==="oil")continue;
@@ -179,24 +234,25 @@ function score(r,slot,days,p){
   if(p.picks.has("Breakfast for dinner")&&slot==="dinner"&&r.tags.has("Breakfast for dinner"))s+=2;
   for(const [chip,tag] of [["Slow cooker","sc"],["Air fryer","af"],["Microwave","mw"]])if(p.picks.has(chip)&&r.tags.has(tag))s+=slot==="breakfast"?1:3.5;
   if(p.notes.must.some(w=>wordHits(w,r)))s+=4;
-  const used=new Set();for(const d of days)for(const k of SLOTS){const m=d[k];if(m&&m.rid!=null){RECIPES[m.rid].items.forEach(x=>used.add(x.id));if(m.rid===r.i&&!m.left)s-=6}}
+  const used=new Set();for(const d of days)for(const k of SLOTS){const m=d[k],q=m&&m.rid!=null&&BYID[m.rid];if(q){q.items.forEach(x=>used.add(x.id));if(m.rid===r.id&&!m.left)s-=6}}
   s+=r.items.filter(x=>used.has(x.id)).length*.6;
   const per=p.budget/(p.days*3*p.people);
   const own=r.items.reduce((t,x)=>t+ING[x.id][1]/ING[x.id][2]*x.q,0);
   s-=Math.max(0,own-per)*1.2;
   return s;
 }
+function meal(r){return {rid:r.id,name:r.name}}
 function uses(days,rid){let n=0;for(const d of days)for(const s of SLOTS){const m=d[s];if(m&&m.rid===rid&&!m.left)n++}return n}
 function planLibrary(p){
   const days=Array.from({length:p.days},()=>({})),notes=[];
   const left=p.picks.has("Leftovers for lunch");
   for(let i=0;i<p.days;i++)for(const slot of ["dinner","breakfast","lunch"]){
-    if(slot==="lunch"&&left&&i>0&&days[i-1].dinner){days[i].lunch={rid:days[i-1].dinner.rid,left:true};continue}
+    if(slot==="lunch"&&left&&i>0&&days[i-1].dinner){days[i].lunch={...days[i-1].dinner,left:true};continue}
     const {list,relaxed}=candidates(slot,p);
     if(!list.length){days[i][slot]=null;continue}
     if(relaxed&&!notes.includes(slot))notes.push(slot);
     list.sort((a,b)=>score(b,slot,days,p)-score(a,slot,days,p));
-    days[i][slot]={rid:list[0].i};
+    days[i][slot]=meal(list[0]);
   }
   /* Bring the total under budget by swapping the meals that save the most */
   for(let n=0;n<40;n++){
@@ -205,9 +261,9 @@ function planLibrary(p){
     for(let i=0;i<p.days;i++)for(const slot of SLOTS){
       const cur=days[i][slot];if(!cur||cur.left)continue;
       for(const r of candidates(slot,p).list){
-        if(r.i===cur.rid||uses(days,r.i)>=2)continue;
-        const trial=days.map(d=>({...d}));trial[i][slot]={rid:r.i};
-        if(slot==="dinner"&&left&&trial[i+1])trial[i+1].lunch={rid:r.i,left:true};
+        if(r.id===cur.rid||uses(days,r.id)>=2)continue;
+        const trial=days.map(d=>({...d}));trial[i][slot]=meal(r);
+        if(slot==="dinner"&&left&&trial[i+1])trial[i+1].lunch={...meal(r),left:true};
         const t=groceries(trial,p).total;
         if(!best||t<best.t)best={t,trial};
       }
@@ -227,23 +283,24 @@ function swapLibrary(i,slot){
   const left=p.picks.has("Leftovers for lunch");
   const cur=plan.days[i][slot];
   const {list}=candidates(slot,p);
-  const opts=list.filter(r=>!cur||r.i!==cur.rid);
+  const opts=list.filter(r=>!cur||r.id!==cur.rid);
   if(!opts.length){$("status").textContent="No other recipe fits your choices for that meal.";return}
   opts.sort((a,b)=>score(b,slot,plan.days,p)-score(a,slot,plan.days,p));
   /* Prefer a top option that keeps the plan within budget */
   let pick=opts[0];
   for(const r of opts.slice(0,8)){
-    const trial=plan.days.map(d=>({...d}));trial[i][slot]={rid:r.i};
+    const trial=plan.days.map(d=>({...d}));trial[i][slot]=meal(r);
     if(groceries(trial,p).total<=p.budget){pick=r;break}
   }
-  plan.days[i][slot]={rid:pick.i};
-  if(slot==="dinner"&&left&&plan.days[i+1]&&plan.days[i+1].lunch&&plan.days[i+1].lunch.left)plan.days[i+1].lunch={rid:pick.i,left:true};
+  plan.days[i][slot]=meal(pick);
+  if(slot==="dinner"&&left&&plan.days[i+1]&&plan.days[i+1].lunch&&plan.days[i+1].lunch.left)plan.days[i+1].lunch={...meal(pick),left:true};
   const g=groceries(plan.days,p);plan.items=g.items;plan.have=g.have;
   plan.warning=g.total>p.budget?`${money(g.total-p.budget)} over budget after that swap. Tap ✕ on a pricier meal to bring it down.`:"";
   $("status").textContent="Meal swapped and grocery list updated.";
 }
 function recipeText(rid,people,left){
-  const r=RECIPES[rid];
+  const r=BYID[rid];
+  if(!r)return "This recipe is no longer in the recipe list. Tap ✕ to swap it.";
   if(left)return "Leftovers from yesterday's dinner. Reheat until steaming hot (165°F).";
   return `For ${people} ${people>1?"people":"person"} · about ${r.mins>=60?Math.round(r.mins/60*10)/10+" hours":r.mins+" minutes"}\n\nYou'll need: ${r.items.map(x=>ING[x.id][0].replace(/\s*\(.*\)/,"").toLowerCase()).join(", ")}, plus salt, pepper and basic spices.\n\n${r.steps.map((s,n)=>(n+1)+". "+s).join("\n")}`;
 }
@@ -259,9 +316,9 @@ function ask(what,tokens){
   return new Promise(res=>{
     const name=$("model").selectedOptions[0].textContent.replace(/\s*\(.*\)/,"");
     $("askText").textContent=`${what} uses AI (${name}) and will cost ${fmt(estimate(tokens))}, billed to your Anthropic account.`;
-    const d=$("ask");
-    $("askYes").onclick=()=>{d.close();res(true)};$("askNo").onclick=()=>{d.close();res(false)};
-    d.oncancel=()=>res(false);d.showModal();
+    const d=$("ask");let ok=false;
+    $("askYes").onclick=()=>{ok=true;d.close()};$("askNo").onclick=()=>d.close();
+    d.onclose=()=>res(ok);d.showModal();
   });
 }
 async function callClaude(prompt,images=[]){
@@ -290,15 +347,15 @@ function toJpeg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL
   im.onload=()=>{const s=Math.min(1,1568/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
     c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.85).split(",")[1])};
   im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("img"))};im.src=u})}
-function aiInfo(p){return `Store: ${p.store}. Total budget: $${p.budget}. People: ${p.people}. Preferences (follow diet and cooking choices strictly; if appliances are chosen, cook with those): ${[...p.picks].join(", ")||"none"}. Notes: ${$("notes").value||"none"}. Already at home (use first, do not buy unless more is needed): ${$("pantry").value||"nothing listed"}.`}
+function aiInfo(p){return `Store: ${p.store==="Other store"?"a typical US grocery store":p.store}. Total budget: $${p.budget}. People: ${p.people}. Preferences (follow diet and cooking choices strictly; if appliances are chosen, cook with those): ${[...p.picks].join(", ")||"none"}. Notes: ${$("notes").value||"none"}. Already at home (use first, do not buy unless more is needed): ${$("pantry").value||"nothing listed"}.`}
 
 /* ---------- Showing the plan ---------- */
 let plan=null,busy=false;
-function mealName(m){if(!m)return "Nothing matched";return m.rid!=null?RECIPES[m.rid].name+(m.left?" (leftovers)":""):m.name}
+function mealName(m){if(!m)return "Nothing matched";return m.rid!=null?((BYID[m.rid]||m).name||"Recipe")+(m.left?" (leftovers)":""):m.name}
 function add(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;$("out").append(e);return e}
 function row(a,b,cls){const r=add("div","",("row "+(cls||"")));for(const t of [a,b]){const s=document.createElement("span");s.textContent=t;r.append(s)}return r}
 function btn(text,label,fn){const b=document.createElement("button");b.type="button";b.textContent=text;b.setAttribute("aria-label",label);b.className="small";b.onclick=fn;return b}
-function save(){store_.set("plan2",JSON.stringify(plan))}
+function save(){store_.set("plan3",JSON.stringify(plan))}
 function render(){
   $("out").textContent="";
   if(plan.warning)add("p",plan.warning,"over");
@@ -342,12 +399,11 @@ function render(){
   });
   add("h2","Grocery list");
   let sum=0;
-  const st=plan.store,shops={walmart:"https://www.walmart.com/search?q=",target:"https://www.target.com/s?searchTerm=",kroger:"https://www.kroger.com/search?query=",aldi:"https://www.aldi.us/results?q="};
-  const key=Object.keys(shops).find(k=>st.toLowerCase().includes(k));
+  const st=plan.store,shop=STORES.find(x=>x[0]===st),url=shop&&shop[2],named=st&&st!=="Other store";
   plan.items.forEach(x=>{const p=Number(x.price)||0;sum+=p;const rw=row(x.name,money(p));
     const q=x.name.replace(/^\d+ × /,"").replace(/\s*\(.*\)/,"");
     const a=document.createElement("a");a.textContent="Find it";a.style.marginLeft=".5rem";
-    a.href=key?shops[key]+encodeURIComponent(q):"https://www.google.com/search?q="+encodeURIComponent(st+" "+q+" price");
+    a.href=url?url+encodeURIComponent(q):"https://www.google.com/search?q="+encodeURIComponent((named?st+" ":"")+q+" price");
     rw.firstChild.append(a);
   });
   row("Estimated total",money(sum),"total"+(sum>plan.limit?" over":""));
@@ -356,7 +412,7 @@ function render(){
   if(plan.mode==="library")add("p","Assumes you have salt, pepper, cooking oil and basic spices. If you have allergies, check each recipe’s ingredients.","note");
   $("out").hidden=false;
 }
-try{const s=JSON.parse(store_.get("plan2")||"null");if(s&&Array.isArray(s.days)&&s.p){plan=s;render();$("status").textContent="Your last plan. Tap ✕ to swap a meal."}}catch(e){}
+try{const s=JSON.parse(store_.get("plan3")||"null");if(s&&Array.isArray(s.days)&&s.p){plan=s;render();$("status").textContent="Your last plan. Tap ✕ to swap a meal."}}catch(e){}
 
 function valid(p){
   if(!(p.budget>0&&p.store&&p.people>0&&p.days>=1&&p.days<=7)){$("status").textContent="Enter a budget, a store, the number of people and 1 to 7 days.";return false}
@@ -373,7 +429,7 @@ $("goai").onclick=async()=>{
   if(!await ask("Making this plan",[1500,600+p.days*350]))return;
   busy=true;$("go").disabled=$("goai").disabled=true;$("status").textContent="Building your plan with AI. This can take a minute…";
   try{
-    const res=await callClaude(`Make a meal plan and grocery list. Store: ${p.store}. Total budget: $${p.budget}. People: ${p.people}. Days: ${p.days}. Preferences (mix the chosen cuisines; follow every diet and cooking choice strictly; if appliances are chosen, cook with those): ${[...p.picks].join(", ")||"none"}. Notes: ${$("notes").value||"none"}. Already at home: ${$("pantry").value||"nothing listed"}. Use these first and leave them off the grocery list unless more is needed.
+    const res=await callClaude(`Make a meal plan and grocery list. Store: ${p.store==="Other store"?"a typical US grocery store":p.store}. Total budget: $${p.budget}. People: ${p.people}. Days: ${p.days}. Preferences (mix the chosen cuisines; follow every diet and cooking choice strictly; if appliances are chosen, cook with those): ${[...p.picks].join(", ")||"none"}. Notes: ${$("notes").value||"none"}. Already at home: ${$("pantry").value||"nothing listed"}. Use these first and leave them off the grocery list unless more is needed.
 Price whole packages as sold, using typical prices for this store, keep the total within budget, reuse ingredients. If the budget is too small, say so in "warning".
 Reply with JSON only: {"days":[{"breakfast":"","lunch":"","dinner":""}],"items":[{"name":"","price":0}],"warning":""}`);
     const j=parseJSON(res.text);
@@ -401,5 +457,10 @@ $("photo").onchange=async()=>{
   }catch(e){$("status").textContent=errText(e,"Couldn’t read that photo. Try again with a JPEG or PNG.")}
   $("photo").disabled=false;$("photo").value="";
 };
+/* Android back button: close the open question first */
+const AppPlugin=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;
+if(AppPlugin&&AppPlugin.addListener)AppPlugin.addListener("backButton",()=>{if($("ask").open){$("ask").close();return}AppPlugin.exitApp()});
+window.appReady=true; // the updater goes back to the last version if this is never set
 </script>
+<script src="updater.js"></script>
 </body></html>

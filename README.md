@@ -5,6 +5,11 @@ which bowl and pasta dishes cost the least to make, with a shopping list, amount
 for the batch, steps, storage tips and estimated macros. It can add a cheap dessert
 when the batch still fits the budget. Free, from a built-in recipe list. AI is optional.
 
+About 300 dishes (bowls, pasta and noodles, all with chicken, ground turkey or beef)
+and 37 cheap desserts. Swipe a dish sideways to hide it and the next-cheapest one
+moves up to take its place. **Undo** brings it back, and **Bring back hidden dishes**
+at the bottom of the list brings them all back. Hidden dishes stay hidden until then.
+
 ## Install (first time only)
 
 1. On your phone, open the **Releases** page of this repo and tap **bulk-mania.apk**.
@@ -67,5 +72,5 @@ recipes for AI meals. The app asks before every AI use and shows the cost.
 ## Files
 
 - `www/`: the app pages (`index.html`, `data.js`, `updater.js`).
-- `recipes.json`: recipes and prices.
+- `recipes.json`: recipes and prices, built by `scripts/build_recipes.py` and `scripts/more_recipes.py`.
 - `scripts/`: build checks and publishing.

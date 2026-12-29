@@ -1,6 +1,8 @@
 # One-time helper: writes recipes.json for the bowls-and-pasta meal prep version.
 # After this, edit recipes.json directly.
-import json
+import json, os, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import more_recipes
 
 # id: [name, package price, servings per package, flags, extra pantry words, [amount per package, unit]]
 ING = {
@@ -466,11 +468,11 @@ R = [
  "Add the frozen veggies and garlic and stir-fry 5 minutes.",
  "Add the spaghetti and soy sauce and toss until hot, 2 minutes."],4,False],
 # ---------- Desserts ----------
-["box-brownies","Box brownies","dessert",40,"oven","browniemix eggs:0.07 oil:0.75",[
+["box-brownies","Box brownies","dessert",40,"oven","browniemix:2 eggs:0.125 oil:1.47",[
  "Heat the oven as the box says, usually 350°F, and grease the pan.",
  "Stir the mix with the eggs, oil and water as the box says.",
  "Bake as the box says, until a toothpick comes out with a few crumbs. Cool before cutting."],4,True],
-["sheet-cake-squares","Sheet cake squares","dessert",45,"oven","cakemix eggs:0.1 oil:0.75",[
+["sheet-cake-squares","Sheet cake squares","dessert",45,"oven","cakemix:2 eggs:0.1875 oil:1.47",[
  "Heat the oven as the box says and grease a 9x13 pan.",
  "Beat the mix with the eggs, oil and water as the box says.",
  "Bake as the box says, until a toothpick comes out clean. Cool and cut into squares."],4,True],
@@ -604,7 +606,21 @@ def tweak(rid, ings):
 used = set()
 recipes = []
 ids = set()
-for row in R + BARBACOA:
+ING.update(more_recipes.ING_ADD)
+MACROS.update(more_recipes.MACROS_ADD)
+def per_serving(ings):
+    t = [0, 0, 0, 0]
+    for part in ings.split():
+        i, _, q = part.partition(":")
+        q = float(q) if q else 1.0
+        for k in range(4): t[k] += q / ING[i][2] * MACROS[i][k]
+    return t
+for row in more_recipes.R:
+    if row[2] != "dessert":
+        m = per_serving(row[5])
+        extra = [t for t, ok in (("hp", m[1] >= 30), ("lc", m[2] <= 20)) if ok and t not in row[4].split()]
+        row[4] = (row[4] + " " + " ".join(extra)).strip()
+for row in R + BARBACOA + more_recipes.R:
     rid,name,typ,mins,tags,ings,steps,keeps,freezes = row[:9]
     source = row[9] if len(row) > 9 else None
     ings = tweak(rid, ings)
@@ -625,6 +641,7 @@ for row in R + BARBACOA:
 
 EXTRA = {"soy":"y","teriyaki":"y","gochujang":"y","meatballs":"y","chips":"y","browniemix":"y","cakemix":"y","creamsoup":"y",
          "currycube":"y","pesto":"t","granola":"t","coconut":"k","redcurry":"f"}
+EXTRA.update(more_recipes.EXTRA_ADD)
 ing = {}
 for k,v in ING.items():
     if k in used:
@@ -637,7 +654,7 @@ about = ("Bowl and pasta dishes for bulk meal prep, with rough prices, for the C
          "Recipes: type is bowl, pasta or dessert; ingredients are ids with servings per serving (no number means 1); "
          "keeps is days in the fridge; freezes is true or false; source (optional) credits the recipe it is based on. "
          "Tags: a cuisine as named in the app, plus hp high protein, lc low carb, sc slow cooker, ip Instant Pot, af air fryer, oven needs an oven.")
-lines = ['{', '  "updated": "2026-12-29T15:00",', '  "about": ' + json.dumps(about) + ',', '  "ingredients": {']
+lines = ['{', '  "updated": "2026-12-29T19:00",', '  "about": ' + json.dumps(about) + ',', '  "ingredients": {']
 lines.append(",\n".join('    ' + json.dumps(k) + ': ' + json.dumps(v) for k,v in ing.items()))
 lines += ['  },', '  "recipes": [']
 lines.append(",\n".join('    ' + json.dumps(r, ensure_ascii=False) for r in recipes))

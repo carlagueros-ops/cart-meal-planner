@@ -43,6 +43,13 @@ a{color:var(--go);overflow-wrap:anywhere}
 .over{color:var(--bad)}
 .dish{border:1px solid var(--line);border-radius:12px;margin:.6rem 0;overflow:hidden}
 .dish.isover{opacity:.75}
+html,body{overscroll-behavior-x:none}
+#out{overflow-x:clip}
+.dish{touch-action:pan-y pinch-zoom;background:var(--bg)}
+.dish.dragging{user-select:none;-webkit-user-select:none}
+.dish.arrive{animation:arrive .45s ease-out}
+@keyframes arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.dish.arrive{animation:none}}
 .dhead{display:block;text-align:left;background:none;color:var(--ink);font-weight:400;padding:.85rem 1rem;border-radius:0}
 .dtop{display:flex;justify-content:space-between;gap:.75rem;align-items:baseline}
 .dname{font-weight:600}
@@ -291,7 +298,7 @@ function compute(p){
 }
 
 /* ---------- Amounts for the batch ---------- */
-const COUNTED=/^(eggs|onions|cloves|peppers|tomatoes|hearts|cucumber|stalks|zucchini|lemons|limes|sweet potatoes|apples|bananas|tortillas|meatballs|marshmallows|fillets|bay leaves)$/;
+const COUNTED=/^(jalapeños|biscuits|rolls|wafers|sheets|eggs|onions|cloves|peppers|tomatoes|hearts|cucumber|stalks|zucchini|lemons|limes|sweet potatoes|apples|bananas|tortillas|meatballs|marshmallows|fillets|bay leaves)$/;
 function quarter(x){
   const w=Math.floor(x+1e-9),r=x-w,f=r<.125?"":r<.375?"¼":r<.625?"½":r<.875?"¾":"";
   const whole=r>=.875?w+1:w;
@@ -315,6 +322,55 @@ function amounts(r,n){return r.items.map(x=>amountText(x.id,x.q*n))}
 /* ---------- Showing the results ---------- */
 let showMore=false,showOver=false,aiIdea=null;
 const openIds=new Set(),dPick={};
+/* Swipe a dish sideways to hide it; the next one moves up to take its place */
+let hiddenIds=new Set();try{hiddenIds=new Set(JSON.parse(store_.get("bm:hidden")||"[]"))}catch(e){}
+const saveHidden=()=>store_.set("bm:hidden",JSON.stringify([...hiddenIds]));
+let prevShown=new Set(),nowShown=new Set(),arriving=false;
+function arrive(c,id){if(arriving&&!prevShown.has(id))c.classList.add("arrive");nowShown.add(id);return c}
+function hideDish(r){
+  hiddenIds.add(r.id);saveHidden();arriving=true;render();
+  if(window.appToast)appToast("Hid "+r.name+".","Undo",()=>{hiddenIds.delete(r.id);saveHidden();render()},6000);
+}
+function removeAi(){
+  const old=aiIdea;aiIdea=null;store_.del("bm:ai");render();
+  if(window.appToast&&old)appToast("Removed the AI idea.","Undo",()=>{aiIdea=old;store_.set("bm:ai",JSON.stringify(old));render()},6000);
+}
+function bringBack(out,all,gone){
+  if(!gone)return;
+  const b=el("button","ghost","Bring back "+gone+" hidden "+(gone===1?"dish":"dishes"));b.type="button";b.style.marginTop=".5rem";
+  b.onclick=()=>{for(const m of all)hiddenIds.delete(m.r.id);saveHidden();render()};out.append(b);
+}
+function swipeable(a,onGone){
+  let id=null,x0=0,y0=0,dx=0,t0=0,drag=false,eat=false;
+  const back=()=>{a.classList.remove("dragging");a.style.transition="transform .2s ease, opacity .2s ease";a.style.transform="";a.style.opacity=""};
+  a.addEventListener("pointerdown",e=>{
+    if(id!==null||(e.pointerType==="mouse"&&e.button!==0)||e.target.closest("a,input,select,textarea,.dbody button"))return;
+    id=e.pointerId;x0=e.clientX;y0=e.clientY;dx=0;drag=false;a.style.transition="";
+  });
+  a.addEventListener("pointermove",e=>{
+    if(e.pointerId!==id)return;
+    const mx=e.clientX-x0,my=e.clientY-y0;
+    if(!drag){
+      if(Math.abs(my)>12&&Math.abs(my)>=Math.abs(mx)){id=null;return}
+      if(Math.abs(mx)<12)return;
+      drag=true;t0=performance.now();a.classList.add("dragging");try{a.setPointerCapture(id)}catch(_){}
+    }
+    dx=mx;const w=a.offsetWidth||1;
+    a.style.transform="translateX("+dx+"px)";a.style.opacity=String(Math.max(.25,1-Math.abs(dx)/w));
+  });
+  const up=e=>{
+    if(e.pointerId!==id)return;id=null;
+    if(!drag)return;drag=false;eat=true;setTimeout(()=>{eat=false},350);
+    const w=a.offsetWidth||1,flick=Math.abs(dx)>40&&performance.now()-t0<250;
+    if(e.type==="pointerup"&&(Math.abs(dx)>Math.min(110,w*.3)||flick)){
+      a.classList.remove("dragging");a.style.transition="transform .18s ease-in, opacity .18s ease-in";
+      a.style.transform="translateX("+(dx>0?w:-w)+"px)";a.style.opacity="0";
+      setTimeout(onGone,170);
+    }else back();
+  };
+  a.addEventListener("pointerup",up);a.addEventListener("pointercancel",up);
+  a.addEventListener("click",e=>{if(eat){e.stopPropagation();e.preventDefault();eat=false}},true);
+}
 try{aiIdea=JSON.parse(store_.get("bm:ai")||"null")}catch(e){}
 const timeText=m=>m>=60?(Math.round(m/30)/2)+" hr":m+" min";
 const macroLine=m=>m?`${m[0]} calories · ${m[1]} g protein · ${m[2]} g carbs · ${m[3]} g fat`:"Macros not available";
@@ -363,8 +419,9 @@ function card(m,p,isOver){
     recipeBlock(body,f.d,p.servings);
     if(fit.length>1){const b=el("button","ghost","Different dessert ("+fit.length+" fit)");b.type="button";b.onclick=()=>{dPick[r.id]=(dPick[r.id]||0)+1;render()};body.append(b)}
   }
+  const hide=el("button","ghost","Hide this dish and show another");hide.type="button";hide.style.marginTop=".75rem";hide.onclick=()=>hideDish(r);body.append(hide);
   head.onclick=()=>{const now=body.hidden;body.hidden=!now;head.setAttribute("aria-expanded",String(now));if(now)openIds.add(r.id);else openIds.delete(r.id)};
-  a.append(head,body);
+  a.append(head,body);swipeable(a,()=>hideDish(r));
   return a;
 }
 function aiCard(idea,p){
@@ -382,26 +439,28 @@ function aiCard(idea,p){
   body.append(el("h3",null,"Steps"));
   const ol=el("ol");for(const t of idea.steps||[])ol.append(el("li",null,String(t)));body.append(ol);
   body.append(el("p","note",`Keeps ${+idea.keepsDays||4} days in the fridge${idea.freezes?" and freezes up to 3 months":""}. Reheat until steaming hot (165°F).`));
-  const x=el("button","ghost","Remove AI idea");x.type="button";x.onclick=()=>{aiIdea=null;store_.del("bm:ai");render()};body.append(x);
+  const x=el("button","ghost","Remove AI idea");x.type="button";x.onclick=removeAi;body.append(x);
   head.onclick=()=>{const now=body.hidden;body.hidden=!now;if(now)openIds.add("ai");else openIds.delete("ai")};
-  a.append(head,body);return a;
+  a.append(head,body);swipeable(a,removeAi);return a;
 }
-function render(){
+function render(){nowShown=new Set();renderList();prevShown=nowShown;arriving=false}
+function renderList(){
   const out=$("out"),p=prefs();out.textContent="";
   if(!(p.servings>=1&&p.servings<=60)){out.append(el("p","note","Enter how many servings to make, 1 to 60."));return}
-  const list=compute(p),ok=list.filter(m=>m.s.total<=p.budget+1e-9),over=list.filter(m=>m.s.total>p.budget+1e-9);
+  const all=compute(p),list=all.filter(m=>!hiddenIds.has(m.r.id)),gone=all.length-list.length,ok=list.filter(m=>m.s.total<=p.budget+1e-9),over=list.filter(m=>m.s.total>p.budget+1e-9);
   out.append(el("h2",null,`Cheapest ${p.servings} servings at ${p.store==="Other store"?"your store":p.store}`));
-  if(!list.length){out.append(el("p","note","No dishes match all your choices. Try fewer."));return}
-  out.append(el("p","note",isFinite(p.budget)?`${ok.length} of ${list.length} dishes fit your ${money(p.budget)} budget. Tap one for the shopping list, amounts, steps and macros. Assumes you have salt, pepper, oil and basic spices.`:`${list.length} dishes. Tap one for the shopping list, amounts, steps and macros. Assumes you have salt, pepper, oil and basic spices.`));
+  if(!list.length){out.append(el("p","note",gone?"You’ve hidden every dish that matches.":"No dishes match all your choices. Try fewer."));bringBack(out,all,gone);return}
+  out.append(el("p","note",isFinite(p.budget)?`${ok.length} of ${list.length} dishes fit your ${money(p.budget)} budget. Tap one for the shopping list, amounts, steps and macros, or swipe it sideways to hide it and see another. Assumes you have salt, pepper, oil and basic spices.`:`${list.length} dishes. Tap one for the shopping list, amounts, steps and macros, or swipe it sideways to hide it and see another. Assumes you have salt, pepper, oil and basic spices.`));
   if(aiIdea)out.append(aiCard(aiIdea,p));
   const shown=showMore?ok:ok.slice(0,15);
-  for(const m of shown)out.append(card(m,p,false));
+  for(const m of shown)out.append(arrive(card(m,p,false),m.r.id));
   if(ok.length>shown.length){const b=el("button","ghost","Show "+(ok.length-shown.length)+" more");b.type="button";b.onclick=()=>{showMore=true;render()};out.append(b)}
   if(over.length){
     const b=el("button","ghost",(showOver?"Hide ":"Show ")+over.length+" over budget");b.type="button";b.style.marginTop=".5rem";
     b.onclick=()=>{showOver=!showOver;render()};out.append(b);
-    if(showOver)for(const m of over)out.append(card(m,p,true));
+    if(showOver)for(const m of over)out.append(arrive(card(m,p,true),m.r.id));
   }
+  bringBack(out,all,gone);
 }
 
 /* ---------- Optional AI, with a cost check before every use ---------- */

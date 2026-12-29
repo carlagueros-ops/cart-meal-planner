@@ -3,3 +3,4 @@ android/
 *.apk
 www/starter.js
 pages/
+__pycache__/

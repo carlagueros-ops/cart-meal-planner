@@ -453,7 +453,7 @@ let prevShown=new Set(),nowShown=new Set(),arriving=false;
 function arrive(c,id){if(arriving&&!prevShown.has(id))c.classList.add("arrive");nowShown.add(id);return c}
 function hideDish(r){
   hiddenIds.add(r.id);saveHidden();arriving=true;render();
-  if(window.appToast)appToast("Hid "+r.name+".","Undo",()=>{hiddenIds.delete(r.id);saveHidden();render()},6000);
+  if(window.appToast)appToast("Hid "+r.name+".","Undo",()=>{hiddenIds.delete(r.id);saveHidden();render()},8000);
 }
 function removeAi(){
   const old=aiIdea;aiIdea=null;store_.del("bm:ai");render();
@@ -544,7 +544,6 @@ function card(m,p,isOver){
   body.append(el("h3",null,"Shopping list"));
   shopRows(body,m.s,p,p.budget);
   recipeBlock(body,r,p.servings);
-  const hide=el("button","ghost","Hide this dish and show another");hide.type="button";hide.style.marginTop=".75rem";hide.onclick=()=>hideDish(r);body.append(hide);
   head.onclick=()=>{const now=body.hidden;body.hidden=!now;head.setAttribute("aria-expanded",String(now));if(now)openIds.add(r.id);else openIds.delete(r.id)};
   a.append(head,body);swipeable(a,()=>hideDish(r));
   return a;

@@ -32,6 +32,12 @@ body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 var(--text);
 .sky .words{padding-bottom:1.6rem}
 h1{font-family:"Big Shoulders Stencil",var(--display);font-weight:900;font-size:clamp(2.7rem,13vw,3.6rem);line-height:.86;letter-spacing:.01em;margin:0}
 .sub{margin:.55rem 0 0;font-size:.95rem;font-weight:500;line-height:1.35;max-width:15.5rem}
+/* List and Prep tabs, under the tagline */
+.tabs{display:inline-flex;gap:.2rem;margin-top:.9rem;padding:.25rem;border-radius:99px;background:rgba(255,255,255,.6)}
+.tabs button{width:auto;padding:.45rem 1.1rem;border-radius:99px;background:transparent;color:var(--sky-ink);font-weight:700;font-size:.95rem;line-height:1.2}
+.tabs button[aria-selected="true"]{background:var(--herb);color:var(--herb-ink)}
+.tabs .count{display:inline-block;min-width:1.3rem;margin-left:.4rem;padding:0 .35rem;border-radius:99px;background:var(--tag);color:var(--tag-ink);font-size:.75rem;font-weight:800;line-height:1.3rem;text-align:center}
+@media(prefers-color-scheme:dark){.tabs{background:rgba(255,255,255,.12)}}
 .sky img{display:block;width:clamp(9rem,42vw,11.5rem);height:auto;margin-bottom:-.35rem;position:relative;z-index:1}
 .grass{display:block;width:100%;height:22px;margin-top:-1px;background:var(--sky)}
 .grass path{fill:var(--grass)}
@@ -110,6 +116,35 @@ a{color:var(--herb);font-weight:700;overflow-wrap:anywhere}
 .tper{font-size:.72rem;font-weight:700;white-space:nowrap;margin-top:.2rem}
 .isover .tag{background:var(--tomato);color:var(--tomato-ink)}
 .dbody{padding:0 1.05rem 1.1rem;border-top:1.5px dashed var(--line)}
+/* Buy and prepare: a check on every dish; checked dishes get a strip of sky */
+.prepbox{display:flex;align-items:center;gap:.65rem;margin:0;padding:.7rem 1.05rem;border-top:1.5px dashed var(--line);color:var(--ink);font-size:.95rem;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.prepbox input{-webkit-appearance:none;appearance:none;flex:none;display:grid;place-content:center;width:1.5rem;height:1.5rem;margin:0;padding:0;border:2px solid var(--mute);border-radius:50%;background:var(--surface);cursor:pointer}
+.prepbox input::after{content:"";width:.4rem;height:.72rem;margin-top:-.15rem;border:solid var(--herb);border-width:0 3px 3px 0;transform:rotate(45deg);opacity:0}
+.prepbox input:checked{border-color:var(--herb);background:var(--sky)}
+.prepbox input:checked::after{opacity:1}
+.prepbox small{margin-left:auto;font-size:.8rem;font-weight:500}
+.dish.picked{border-color:var(--herb)}
+.dish.picked .prepbox{background:var(--sky);color:var(--sky-ink);border-top-color:transparent}
+/* Prep: your shopping lists, with prices you can type over */
+#prepView h2{margin-top:.2rem}
+.psum{margin:0 0 .2rem;font-weight:600}
+.pempty{background:var(--surface);border:1.5px dashed var(--line);border-radius:16px;padding:1.2rem 1.1rem;margin-top:1rem}
+.pempty p{margin:0 0 1rem}
+.prow{display:grid;grid-template-columns:1fr auto;column-gap:.8rem;row-gap:.1rem;align-items:center;padding:.6rem 0;border-bottom:1.5px dashed var(--line)}
+.pname{grid-column:1;grid-row:1;font-weight:500;line-height:1.3}
+.pmeta{grid-column:1;grid-row:2;font-size:.8rem;color:var(--mute);font-variant-numeric:tabular-nums}
+.pmeta a{margin-left:.5rem;white-space:nowrap}
+.price{grid-column:2;grid-row:1/span 2;display:flex;align-items:center;gap:.3rem;font-weight:700}
+.price input{width:5.4rem;margin:0;padding:.5rem .55rem;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.price.mine input{border-color:var(--herb);background:var(--herb-soft)}
+.ptotal{display:flex;justify-content:space-between;padding:.6rem 0 .1rem;border-top:2px solid var(--ink);margin-top:.15rem;font-weight:800;font-variant-numeric:tabular-nums}
+.pmore{margin-top:.9rem;border-top:1.5px dashed var(--line)}
+.pmore>summary{cursor:pointer;list-style:none;padding:.75rem 0 .25rem;font-weight:700;color:var(--herb)}
+.pmore>summary::-webkit-details-marker{display:none}
+.pmore>summary::after{content:" ▾"}
+.pmore[open]>summary::after{content:" ▴"}
+.pbar{position:sticky;bottom:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:1.2rem -1.25rem -3rem;padding:.75rem 1.25rem calc(.75rem + env(safe-area-inset-bottom,0px));background:var(--herb);color:var(--herb-ink);font-weight:700}
+.pbar b{font-family:var(--display);font-size:1.9rem;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
 .dbody h2{font-size:1.5rem;margin:1.8rem 0 .2rem}
 .mac{background:var(--herb-soft);border-radius:12px;padding:.7rem .85rem .75rem;margin-top:1rem}
 .mac p{margin:0 0 .35rem;font-size:.8rem;font-weight:700;color:var(--mute)}
@@ -144,9 +179,10 @@ dialog p{margin:0 0 1rem}
 #ver button{margin-left:.25rem}
 @media(prefers-reduced-motion:reduce){.dish.arrive{animation:none}details.box>summary::after{transition:none}}
 </style></head><body>
-<header class="sky"><div><div class="words"><h1>Bulk Mania</h1><p class="sub">Get your grub on brother!</p></div><img src="chicken.svg" alt="" width="884" height="680"></div></header>
+<header class="sky"><div><div class="words"><h1>Bulk Mania</h1><p class="sub">Get your grub on brother!</p><nav class="tabs" role="tablist" aria-label="Views"><button id="tabList" role="tab" type="button" aria-selected="true" aria-controls="listView">List</button><button id="tabPrep" role="tab" type="button" aria-selected="false" aria-controls="prepView">Prep<span id="prepCount" class="count" hidden></span></button></nav></div><img src="chicken.svg" alt="" width="884" height="680"></div></header>
 <svg class="grass" viewBox="0 0 400 22" preserveAspectRatio="none" aria-hidden="true"><path d="M0,10 Q25,2 50,9 T100,9 T150,9 T200,9 T250,9 T300,9 T350,9 T400,9 V22 H0 Z"/></svg>
 <main>
+<div id="listView" role="tabpanel" aria-labelledby="tabList">
 <div class="two">
 <label>Servings<input id="servings" type="number" min="1" max="60" inputmode="numeric" value="8"></label>
 <label>Store<select id="store"></select></label>
@@ -170,6 +206,8 @@ dialog p{margin:0 0 1rem}
 </details>
 <p class="note" id="recText"></p>
 <p class="note" id="ver"><span id="verText"></span><button id="verCheck" class="small" type="button" hidden>Check for updates</button></p>
+</div>
+<div id="prepView" role="tabpanel" aria-labelledby="tabPrep" hidden></div>
 </main>
 <dialog id="ask"><p id="askText"></p><div class="btns"><button id="askNo" class="ghost" type="button">Cancel</button><button id="askYes" type="button">Continue</button></div></dialog>
 <script src="version.js"></script>
@@ -468,7 +506,7 @@ function swipeable(a,onGone){
   let id=null,x0=0,y0=0,dx=0,t0=0,drag=false,eat=false;
   const back=()=>{a.classList.remove("dragging");a.style.transition="transform .2s ease, opacity .2s ease";a.style.transform="";a.style.opacity=""};
   a.addEventListener("pointerdown",e=>{
-    if(id!==null||(e.pointerType==="mouse"&&e.button!==0)||e.target.closest("a,input,select,textarea,.dbody button"))return;
+    if(id!==null||(e.pointerType==="mouse"&&e.button!==0)||e.target.closest("a,input,select,textarea,.dbody button,.prepbox"))return;
     id=e.pointerId;x0=e.clientX;y0=e.clientY;dx=0;drag=false;a.style.transition="";
   });
   a.addEventListener("pointermove",e=>{
@@ -545,7 +583,11 @@ function card(m,p,isOver){
   shopRows(body,m.s,p,p.budget);
   recipeBlock(body,r,p.servings);
   head.onclick=()=>{const now=body.hidden;body.hidden=!now;head.setAttribute("aria-expanded",String(now));if(now)openIds.add(r.id);else openIds.delete(r.id)};
-  a.append(head,body);swipeable(a,()=>hideDish(r));
+  const pick=el("label","prepbox"),cb=el("input"),hint=el("small");cb.type="checkbox";cb.checked=inPrep(r.id);
+  const mark=()=>{a.classList.toggle("picked",cb.checked);hint.textContent=cb.checked?"In Prep":""};mark();
+  cb.onchange=()=>{setPrep(r,cb.checked,p);mark()};
+  pick.append(cb,el("span",null,"Buy and prepare"),hint);
+  a.append(head,pick,body);swipeable(a,()=>hideDish(r));
   return a;
 }
 function aiCard(idea,p){
@@ -578,7 +620,7 @@ function renderList(){
   const all=compute(p),list=all.filter(m=>!hiddenIds.has(m.r.id)),gone=all.length-list.length,ok=list.filter(m=>m.s.total<=p.budget+1e-9),over=list.filter(m=>m.s.total>p.budget+1e-9);
   out.append(el("h2",null,`Cheapest ${p.servings} servings at ${p.store==="Other store"?"your store":p.store}`));
   if(!list.length){out.append(el("p","note",gone?"You’ve hidden every dish that matches.":"No dishes match all your choices. Try fewer."));bringBack(out,all,gone);return}
-  out.append(el("p","note",isFinite(p.budget)?`${ok.length} of ${list.length} dishes fit your ${money(p.budget)} budget. Tap one for the shopping list, amounts, steps and macros, or swipe it sideways to hide it and see another. Assumes you have salt, pepper, oil and basic spices.`:`${list.length} dishes. Tap one for the shopping list, amounts, steps and macros, or swipe it sideways to hide it and see another. Assumes you have salt, pepper, oil and basic spices.`));
+  out.append(el("p","note",isFinite(p.budget)?`${ok.length} of ${list.length} dishes fit your ${money(p.budget)} budget. Tap one for the shopping list, amounts, steps and macros. Check Buy and prepare to send it to Prep, or swipe it sideways to hide it. Assumes you have salt, pepper, oil and basic spices.`:`${list.length} dishes. Tap one for the shopping list, amounts, steps and macros. Check Buy and prepare to send it to Prep, or swipe it sideways to hide it. Assumes you have salt, pepper, oil and basic spices.`));
   if(aiIdea)out.append(aiCard(aiIdea,p));
   const shown=showMore?ok:ok.slice(0,15);
   for(const m of shown)out.append(arrive(card(m,p,false),m.r.id));
@@ -665,10 +707,118 @@ $("photo").onchange=async()=>{
   }catch(e){$("status").textContent=errText(e,"Couldn’t read that photo. Try again with a JPEG or PNG.")}
   $("photo").disabled=false;$("photo").value="";
 };
+/* ---------- Prep: dishes you're buying and making, with your own prices ---------- */
+let prep=[],myPrices={};
+try{prep=JSON.parse(store_.get("bm:prep")||"[]");if(!Array.isArray(prep))prep=[]}catch(e){prep=[]}
+try{myPrices=JSON.parse(store_.get("bm:prices")||"{}")||{}}catch(e){myPrices={}}
+const inPrep=id=>prep.some(e=>e.id===id);
+function prepBadge(){const c=$("prepCount");c.textContent=prep.length;c.hidden=!prep.length;$("tabPrep").setAttribute("aria-label",prep.length?"Prep, "+prep.length+(prep.length>1?" dishes":" dish"):"Prep")}
+function savePrep(){store_.set("bm:prep",JSON.stringify(prep));prepBadge()}
+const savePrices=()=>store_.set("bm:prices",JSON.stringify(myPrices));
+const unitPrice=(e,it)=>{const x=myPrices[e.store+"|"+it.id];return typeof x==="number"&&isFinite(x)?x:it.est};
+function refreshViews(){if($("prepView").hidden)render();else renderPrep()}
+/* What to buy for this dish, as it stands now: whole packages at this store, minus what's at home */
+function prepEntry(r,p){
+  const need={};for(const x of r.items)need[x.id]=(need[x.id]||0)+x.q*p.servings;
+  const items=[],have=[];
+  for(const [id,q] of Object.entries(need)){
+    if(id==="oil")continue;
+    if(inPantry(id,p.pantry)){have.push(baseName(id));continue}
+    const [name,price,per]=ING[id];
+    items.push({id,name,n:Math.max(1,Math.ceil(q/per-1e-9)),est:+(price*p.mult).toFixed(2)});
+  }
+  items.sort((a,b)=>b.n*b.est-a.n*a.est);
+  return {id:r.id,name:r.name,servings:p.servings,store:p.store,items,have,added:Date.now()};
+}
+function setPrep(r,on,p){
+  const i=prep.findIndex(e=>e.id===r.id);
+  if(on&&i<0){prep.unshift(prepEntry(r,p));savePrep();if(window.appToast)appToast("Added "+r.name+" to Prep.","Open",()=>showTab("prep"),5000)}
+  else if(!on&&i>=0){const gone=prep.splice(i,1)[0];savePrep();
+    if(window.appToast)appToast("Took "+r.name+" out of Prep.","Undo",()=>{if(!inPrep(gone.id)){prep.splice(Math.min(i,prep.length),0,gone);savePrep();refreshViews()}},8000)}
+}
+const tabScroll={list:0,prep:0};
+function showTab(t){
+  const prepOn=t==="prep",was=$("prepView").hidden?"list":"prep";
+  if(was===t){window.scrollTo(0,0);return}
+  tabScroll[was]=window.scrollY;
+  $("listView").hidden=prepOn;$("prepView").hidden=!prepOn;
+  $("tabList").setAttribute("aria-selected",String(!prepOn));$("tabPrep").setAttribute("aria-selected",String(prepOn));
+  store_.set("bm:tab",t);
+  if(prepOn)renderPrep();else render();
+  window.scrollTo(0,tabScroll[t]||0);
+}
+$("tabList").onclick=()=>showTab("list");
+$("tabPrep").onclick=()=>showTab("prep");
+function renderPrep(){
+  const v=$("prepView");v.replaceChildren(el("h2",null,"Prep"));
+  if(!prep.length){
+    const box=el("div","pempty");
+    box.append(el("p",null,"Nothing here yet. On the List tab, check Buy and prepare on a dish to bring it here with its shopping list."));
+    const b=el("button",null,"Go to the List");b.type="button";b.onclick=()=>showTab("list");box.append(b);v.append(box);return;
+  }
+  const sum=el("p","psum");
+  v.append(sum,el("p","note","Type the shelf price over any item while you shop. The totals update as you type, and your prices are kept for that store."));
+  const meals=[],rowsByKey=new Map(),bar=el("div","pbar"),barL=el("span"),barR=el("b");bar.append(barL,barR);
+  function totals(){
+    let all=0;
+    for(const m of meals){
+      let t=0,est=0,mine=0;
+      for(const it of m.e.items){const u=unitPrice(m.e,it);t+=u*it.n;est+=it.est*it.n;if(u!==it.est)mine++}
+      m.price.textContent=money(t);m.per.textContent=money(t/m.e.servings)+" a serving";m.total.textContent=money(t);
+      m.note.textContent=mine?`You changed ${mine} ${mine>1?"prices":"price"}. The estimate was ${money(est)}.`:"These are estimates until you type a price.";
+      all+=t;
+    }
+    sum.textContent=`${meals.length} ${meals.length>1?"meals":"meal"}, ${money(all)} in all.`;
+    barL.textContent=meals.length>1?`Total for ${meals.length} meals`:"Total";barR.textContent=money(all);
+  }
+  for(const e of prep){
+    const r=BYID[e.id],a=el("article","dish prep"),head=el("div","dhead");
+    const info=el("span","dinfo");info.append(el("span","dname",e.name),el("span","dmeta",`${e.servings} servings at ${e.store}`));
+    const tag=el("span","tag"),price=el("span","dprice"),per=el("span","tper");tag.append(price,per);head.append(info,tag);
+    const body=el("div","dbody");body.append(el("h3",null,"Shopping list"));
+    const shopObj=STORES.find(x=>x[0]===e.store),url=shopObj&&shopObj[2],named=e.store!=="Other store";
+    for(const it of e.items){
+      const key=e.store+"|"+it.id,row=el("div","prow"),meta=el("span","pmeta"),box=el("span","price"),inp=el("input");
+      inp.type="text";inp.inputMode="decimal";inp.autocomplete="off";inp.enterKeyHint="next";
+      inp.setAttribute("aria-label",`Price for ${it.n>1?"one ":""}${it.name}`);inp.value=unitPrice(e,it).toFixed(2);
+      box.append(el("span",null,"$"),inp);
+      const q=it.name.replace(/\s*\(.*\)/,""),link=el("a",null,"Find it");
+      link.href=url?url+encodeURIComponent(q):"https://www.google.com/search?q="+encodeURIComponent((named?e.store+" ":"")+q+" price");
+      const fill=()=>{const u=unitPrice(e,it),mine=u!==it.est;box.classList.toggle("mine",mine);
+        meta.replaceChildren([it.n>1?`${it.n} × ${money(u)} = ${money(u*it.n)}`:"",mine?`estimate ${money(it.est)}`:""].filter(Boolean).join(", ")||"Estimate",link)};
+      fill();
+      if(!rowsByKey.has(key))rowsByKey.set(key,[]);rowsByKey.get(key).push({inp,fill,e,it});
+      inp.addEventListener("focus",()=>inp.select());
+      inp.addEventListener("input",()=>{
+        const t=inp.value.replace(/[$,\s]/g,""),x=parseFloat(t);
+        if(t===""||!isFinite(x)||x<0)delete myPrices[key];else myPrices[key]=Math.round(x*100)/100;
+        savePrices();
+        for(const o of rowsByKey.get(key)){if(o.inp!==inp)o.inp.value=unitPrice(o.e,o.it).toFixed(2);o.fill()}
+        totals();
+      });
+      inp.addEventListener("blur",()=>{inp.value=unitPrice(e,it).toFixed(2)});
+      inp.addEventListener("keydown",ev=>{if(ev.key!=="Enter")return;ev.preventDefault();const all=[...v.querySelectorAll(".price input")],k=all.indexOf(inp);if(all[k+1])all[k+1].focus();else inp.blur()});
+      row.append(el("span","pname",(it.n>1?it.n+" × ":"")+it.name),box,meta);body.append(row);
+    }
+    const tr=el("div","ptotal"),total=el("span"),note=el("p","note");tr.append(el("span",null,"Total"),total);body.append(tr,note);
+    if(e.have.length)body.append(el("p","note","Already have: "+e.have.join(", ")+"."));
+    const more=el("details","pmore");more.append(el("summary",null,"Amounts and steps"));
+    if(r)recipeBlock(more,r,e.servings);else more.append(el("p","note","This dish isn’t in the recipe list anymore."));
+    body.append(more);
+    const rm=el("button","ghost","Take it out of Prep");rm.type="button";rm.style.marginTop="1rem";
+    rm.onclick=()=>{const i=prep.indexOf(e);if(i<0)return;prep.splice(i,1);savePrep();renderPrep();
+      if(window.appToast)appToast("Took "+e.name+" out of Prep.","Undo",()=>{if(!inPrep(e.id)){prep.splice(Math.min(i,prep.length),0,e);savePrep();refreshViews()}},8000)};
+    body.append(rm);a.append(head,body);v.append(a);
+    meals.push({e,price,per,total,note});
+  }
+  v.append(bar);totals();
+}
+prepBadge();
 render();
+if(store_.get("bm:tab")==="prep")showTab("prep");
 /* Android back button: close the open question first */
 const AppPlugin=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;
-if(AppPlugin&&AppPlugin.addListener)AppPlugin.addListener("backButton",()=>{if($("ask").open){$("ask").close();return}AppPlugin.exitApp()});
+if(AppPlugin&&AppPlugin.addListener)AppPlugin.addListener("backButton",()=>{if($("ask").open){$("ask").close();return}if(!$("prepView").hidden){showTab("list");return}AppPlugin.exitApp()});
 window.appReady=true; // the updater goes back to the last version if this is never set
 </script>
 <script src="updater.js"></script>

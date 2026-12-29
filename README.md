@@ -14,6 +14,16 @@ Type must-haves and foods to skip in plain words, like `chicken, rice, no mushro
 or `chicken or turkey`. A food on its own is a must-have, and every must-have has to
 be in the dish. The line under the box shows what the app understood.
 
+## Prep: buying and cooking
+
+Check **Buy and prepare** on any dish to send it to the **Prep** tab (next to **List**, under
+the name at the top). Uncheck it to take it back out and pick another; **Undo** puts it back.
+In Prep, each dish shows its shopping list for the servings and store you picked. Type the
+shelf price over any item while you shop and the dish total and the total for everything
+update as you type. Your prices are kept for that store and used for the same item in your
+other Prep dishes. Clear a price to go back to the estimate. **Amounts and steps** opens the
+recipe for cooking.
+
 ## Install (first time only)
 
 1. On your phone, open the **Releases** page of this repo and tap **bulk-mania.apk**.

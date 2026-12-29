@@ -1,6 +1,6 @@
 """Bulk Mania logo: a cartoon chicken with huge tattooed cartoon arms, fists planted on the grass,
-under a light blue sky. Writes the SVGs for the app header (www/chicken.svg)
-and for the Android icon layers. Run: python3 icon/art.py, then render the PNGs (see README)."""
+under a light blue sky. Writes the SVGs for the Android icon layers;
+icon/scene.py puts the same chicken in the app header. Run: python3 icon/art.py, then render the PNGs (see README)."""
 import math, os
 
 O = "#22302a"          # outline
@@ -385,5 +385,4 @@ if __name__ == "__main__":
     out = {"full.svg": full(), "badge.svg": full(rounded=230), "fg.svg": fg(), "bg.svg": bg(), "splash_logo.svg": splash_logo()}
     for name, s in out.items():
         open(os.path.join(here, name), "w").write(s)
-    open(os.path.join(here, "..", "www", "chicken.svg"), "w").write(svg(chicken(), view="88 160 848 690", w=848, h=690))
-    print("wrote", ", ".join(out), "and www/chicken.svg")
+    print("wrote", ", ".join(out), "(the app header's chicken and scene come from scene.py)")

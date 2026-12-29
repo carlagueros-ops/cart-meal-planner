@@ -24,6 +24,16 @@ update as you type. Your prices are kept for that store and used for the same it
 other Prep dishes. Clear a price to go back to the estimate. **Amounts and steps** opens the
 recipe for cooking.
 
+## The farm and holiday decorations
+
+The muscle chicken stands in front of a red barn on a farm: by day in light mode, under the
+moon and stars in dark mode. Around holidays the app decorates it by itself, from the phone's
+date: Christmas (Dec 1 to 26), New Year's (Dec 27 to Jan 2), Valentine's (Feb 7 to 14),
+St. Patrick's (Mar 10 to 17), Easter (the week before Easter Sunday), the 4th of July
+(Jun 28 to Jul 5), Halloween (Oct 17 to 31) and Thanksgiving (the week of Thanksgiving).
+To preview one, add `#holiday=christmas` (or `newyear`, `valentines`, `stpatricks`, `easter`,
+`july4`, `halloween`, `thanksgiving`) to the page address.
+
 ## Install (first time only)
 
 1. On your phone, open the **Releases** page of this repo and tap **bulk-mania.apk**.
@@ -90,7 +100,8 @@ recipes for AI meals. The app asks before every AI use and shows the cost.
 - `recipes.json`: recipes and prices, built by `scripts/build_recipes.py`, `scripts/more_recipes.py`
   and `scripts/new_bowls.py` (burrito bowls, bibimbap, katsu curry).
 - `scripts/`: build checks and publishing.
-- `icon/`: the logo. `python3 icon/art.py` draws it (the chicken in the app header and the
-  Android icon and launch screen layers), and `node icon/render.mjs` turns those into the
-  PNGs in `icon/android/res`, which the build copies into the app.
+- `icon/`: the logo. `python3 icon/art.py` draws the chicken and the Android icon and launch
+  screen layers, and `node icon/render.mjs` turns those into the PNGs in `icon/android/res`,
+  which the build copies into the app. `python3 icon/scene.py` draws the app header: the
+  chicken, the farm by day and night, and the holiday decorations in `www/deco/`.
 - `www/fonts/`: Big Shoulders, Big Shoulders Stencil and Rubik (SIL Open Font License).

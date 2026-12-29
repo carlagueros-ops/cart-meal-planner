@@ -39,7 +39,8 @@ The app updates itself, like Fast Food Deals:
   it each time it opens, so new or edited recipes show up without an app update.
   The app keeps the last list it got, so it works offline.
 
-You only need a new APK if the app says **The newest version needs a new APK**.
+You only need a new APK if the app says **The newest version needs a new APK**, or
+to get a new home-screen icon or launch screen, which only change with a new APK.
 
 ## Adding recipes
 
@@ -78,3 +79,7 @@ recipes for AI meals. The app asks before every AI use and shows the cost.
 - `www/`: the app pages (`index.html`, `data.js`, `updater.js`).
 - `recipes.json`: recipes and prices, built by `scripts/build_recipes.py` and `scripts/more_recipes.py`.
 - `scripts/`: build checks and publishing.
+- `icon/`: the logo. `python3 icon/art.py` draws it (the chicken in the app header and the
+  Android icon and launch screen layers), and `node icon/render.mjs` turns those into the
+  PNGs in `icon/android/res`, which the build copies into the app.
+- `www/fonts/`: Big Shoulders, Big Shoulders Stencil and Rubik (SIL Open Font License).

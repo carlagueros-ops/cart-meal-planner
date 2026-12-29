@@ -16,8 +16,8 @@ be in the dish. The line under the box shows what the app understood.
 
 ## Prep: buying and cooking
 
-Check **Buy and prepare** on any dish to send it to the **Prep** tab (next to **List**, under
-the name at the top). Uncheck it to take it back out and pick another; **Undo** puts it back.
+Check **Buy and prepare** on any dish to send it to the **Prep** tab (the folder tabs at the
+top of the page). Uncheck it to take it back out and pick another; **Undo** puts it back.
 In Prep, each dish shows its shopping list for the servings and store you picked. Type the
 shelf price over any item while you shop and the dish total and the total for everything
 update as you type. Your prices are kept for that store and used for the same item in your

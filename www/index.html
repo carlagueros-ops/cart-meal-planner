@@ -13,13 +13,13 @@
   --page:#f0f1f2;--surface:#fff;--ink:#1e2124;--mute:#60666c;--line:#d9dcdf;--track:#d6d9dc;
   --herb:#3b4046;--herb-ink:#fff;--herb-soft:#e7e9eb;
   --sky:#a8dcf6;--sky-ink:#1e2327;--grass:#67c24a;--grass-d:#4ba337;
-  --tag:#ffd43b;--tag-ink:#1f1a06;--tomato:#c3321e;--tomato-ink:#fff;
+  --tag:#ffd43b;--tag-ink:#1f1a06;--tomato:#c3321e;--tomato-ink:#fff;--tab:#cdd1d5;--tab-ink:#2c3136;
   --display:"Big Shoulders","Arial Narrow",sans-serif;--text:"Rubik",system-ui,sans-serif}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;
   --page:#121314;--surface:#1d1f21;--ink:#e9ebec;--mute:#a3a8ad;--line:#313438;--track:#383b3f;
   --herb:#c9cdd1;--herb-ink:#141516;--herb-soft:#2b2e31;
   --sky:#1c3550;--sky-ink:#ffe08a;--grass:#3f8a34;--grass-d:#2f6e27;
-  --tomato:#ff8c78;--tomato-ink:#2a0b05}}
+  --tomato:#ff8c78;--tomato-ink:#2a0b05;--tab:#2a2d31;--tab-ink:#c9cdd1}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{background:var(--page)}
@@ -29,16 +29,15 @@ body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 var(--text);
 /* Header: the chicken on a strip of grass under the sky */
 .sky{position:relative;background:var(--sky);color:var(--sky-ink);padding:calc(env(safe-area-inset-top,0px) + 1.4rem) 1.25rem 0}
 .sky>div{max-width:32rem;margin:auto;display:grid;grid-template-columns:1fr auto;align-items:end;column-gap:.5rem}
-.sky .words{padding-bottom:1.6rem}
+.sky .words{padding-bottom:2.5rem}
 h1{font-family:"Big Shoulders Stencil",var(--display);font-weight:900;font-size:clamp(2.7rem,13vw,3.6rem);line-height:.86;letter-spacing:.01em;margin:0}
 .sub{margin:.55rem 0 0;font-size:.95rem;font-weight:500;line-height:1.35;max-width:15.5rem}
-/* List and Prep tabs, under the tagline */
-.tabs{display:inline-flex;gap:.2rem;margin-top:.9rem;padding:.25rem;border-radius:99px;background:rgba(255,255,255,.6)}
-.tabs button{width:auto;padding:.45rem 1.1rem;border-radius:99px;background:transparent;color:var(--sky-ink);font-weight:700;font-size:.95rem;line-height:1.2}
-.tabs button[aria-selected="true"]{background:var(--herb);color:var(--herb-ink)}
+/* List and Prep: folder tabs standing on the top edge of the page, the open one the same color as the page */
+.tabs{position:relative;z-index:2;display:flex;align-items:flex-end;gap:.3rem;max-width:32rem;margin:-2.4rem auto 0;padding:0 1.25rem}
+.tabs button{width:auto;padding:.55rem 1.05rem .5rem;border-radius:14px 14px 0 0;background:var(--tab);color:var(--tab-ink);font-weight:700;font-size:1rem;line-height:1.2;box-shadow:inset 0 -6px 6px -6px rgba(0,0,0,.25)}
+.tabs button[aria-selected="true"]{padding-top:.75rem;background:var(--page);color:var(--ink);box-shadow:none}
 .tabs .count{display:inline-block;min-width:1.3rem;margin-left:.4rem;padding:0 .35rem;border-radius:99px;background:var(--tag);color:var(--tag-ink);font-size:.75rem;font-weight:800;line-height:1.3rem;text-align:center}
-@media(prefers-color-scheme:dark){.tabs{background:rgba(255,255,255,.12)}}
-.sky img{display:block;width:clamp(9rem,42vw,11.5rem);height:auto;margin-bottom:-.35rem;position:relative;z-index:1}
+.sky img{display:block;width:clamp(9rem,40vw,11.5rem);height:auto;margin-bottom:-.35rem;position:relative;z-index:1}
 .grass{display:block;width:100%;height:22px;margin-top:-1px;background:var(--sky)}
 .grass path{fill:var(--grass)}
 
@@ -179,8 +178,9 @@ dialog p{margin:0 0 1rem}
 #ver button{margin-left:.25rem}
 @media(prefers-reduced-motion:reduce){.dish.arrive{animation:none}details.box>summary::after{transition:none}}
 </style></head><body>
-<header class="sky"><div><div class="words"><h1>Bulk Mania</h1><p class="sub">Get your grub on brother!</p><nav class="tabs" role="tablist" aria-label="Views"><button id="tabList" role="tab" type="button" aria-selected="true" aria-controls="listView">List</button><button id="tabPrep" role="tab" type="button" aria-selected="false" aria-controls="prepView">Prep<span id="prepCount" class="count" hidden></span></button></nav></div><img src="chicken.svg" alt="" width="884" height="680"></div></header>
+<header class="sky"><div><div class="words"><h1>Bulk Mania</h1><p class="sub">Get your grub on brother!</p></div><img src="chicken.svg" alt="" width="884" height="680"></div></header>
 <svg class="grass" viewBox="0 0 400 22" preserveAspectRatio="none" aria-hidden="true"><path d="M0,10 Q25,2 50,9 T100,9 T150,9 T200,9 T250,9 T300,9 T350,9 T400,9 V22 H0 Z"/></svg>
+<nav class="tabs" role="tablist" aria-label="Views"><button id="tabList" role="tab" type="button" aria-selected="true" aria-controls="listView">List</button><button id="tabPrep" role="tab" type="button" aria-selected="false" aria-controls="prepView">Prep<span id="prepCount" class="count" hidden></span></button></nav>
 <main>
 <div id="listView" role="tabpanel" aria-labelledby="tabList">
 <div class="two">

@@ -30,10 +30,9 @@ recipe for cooking.
 ## The farm and holiday decorations
 
 The muscle chicken stands in front of a red barn on a farm: by day in light mode, under the
-moon and stars in dark mode. Around holidays the app decorates it by itself, from the phone's
-date: Christmas (Dec 1 to 26), New Year's (Dec 27 to Jan 2), Valentine's (Feb 7 to 14),
-St. Patrick's (Mar 10 to 17), Easter (the week before Easter Sunday), the 4th of July
-(Jun 28 to Jul 5), Halloween (Oct 17 to 31) and Thanksgiving (the week of Thanksgiving).
+moon and stars in dark mode. On a holiday the app decorates it by itself, from the phone's
+date, for that day only: New Year's Eve and Day, Valentine's, St. Patrick's, Easter Sunday,
+the 4th of July, Halloween, Thanksgiving and Christmas.
 To preview one, add `#holiday=christmas` (or `newyear`, `valentines`, `stpatricks`, `easter`,
 `july4`, `halloween`, `thanksgiving`) to the page address.
 

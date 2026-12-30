@@ -229,17 +229,13 @@ function easterSunday(y){
     i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),n=h+l-7*m+114;
   return new Date(y,Math.floor(n/31)-1,n%31+1);
 }
-function holidayFor(d){
+function holidayFor(d){                              // only on the day itself
   const y=d.getFullYear(),mo=d.getMonth(),day=d.getDate(),md=(mo+1)*100+day;
-  if(md>=1227||md<=102)return "newyear";             // Dec 27 to Jan 2
-  if(md>=1201)return "christmas";                    // Dec 1 to 26
-  if(md>=207&&md<=214)return "valentines";
-  if(md>=310&&md<=317)return "stpatricks";
-  const e=Math.round((new Date(y,mo,day)-easterSunday(y))/864e5);
-  if(e>=-7&&e<=1)return "easter";                    // the week before Easter Sunday, through Monday
-  if(md>=628&&md<=705)return "july4";
-  if(md>=1017&&md<=1031)return "halloween";
-  if(mo===10){const t=1+(4-new Date(y,10,1).getDay()+7)%7+21;if(day>=t-6&&day<=t+1)return "thanksgiving"}  // the week of the 4th Thursday
+  const fixed={101:"newyear",214:"valentines",317:"stpatricks",704:"july4",1031:"halloween",1225:"christmas",1231:"newyear"}[md];
+  if(fixed)return fixed;
+  const e=easterSunday(y);
+  if(e.getMonth()===mo&&e.getDate()===day)return "easter";
+  if(mo===10&&day===1+(4-new Date(y,10,1).getDay()+7)%7+21)return "thanksgiving";  // the 4th Thursday
   return null;
 }
 function decorate(){

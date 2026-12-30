@@ -1,0 +1,37 @@
+{
+  "version": 22,
+  "needs": [
+    "Filesystem",
+    "WebView"
+  ],
+  "files": {
+    "chicken.svg": "5f89272e4c12be13f10bd9a88183c22e06d9d0c3c8a641166bd06c72ba0eaacb",
+    "data.js": "bc364b7db6787f05167364bca3f97702bcd21139174c013e242d510614306eb5",
+    "deco/christmas-back.svg": "643a731da3cc09673d86011f626130f01f2f45cfb1ac3b1dc62f84eba84c1b97",
+    "deco/christmas-front.svg": "9da7194218917fdf2a966d55b1cd605e93570bcef0d4aa6a1f1e97623c17165f",
+    "deco/easter-back.svg": "bf625e03c289518a816a4587f0beda9edf3eab7e8c1fdac3d822ebf6a8e64361",
+    "deco/easter-front.svg": "71ae784698a138ab2a0a5cbd5d1f69dc4ff1fdcc136f30dfc088e13cbebe5180",
+    "deco/halloween-back.svg": "1ce4b0cf9b8671806dcd04b4e2ecf457029b6170b82c14b9004598efff7d559b",
+    "deco/halloween-front.svg": "b755100e305567d0253d7ff4889579e19aa532a15d88ebfe37ccf2cdbf7f8726",
+    "deco/july4-back.svg": "81c6552d2eab3e14aba8d850b316084e1b2ed323789a35414f981a6209edcd22",
+    "deco/july4-front.svg": "378aad810bd5fb4df280891c8ed624a22c275092033e7846fe93548615711548",
+    "deco/newyear-back.svg": "549d6acdde6636fa57f6ea18fc923bf7081316f43991e33124cebe1d94a03042",
+    "deco/newyear-front.svg": "0391cdc7b6f6b2d4b74e2aec5e2234a24d3bd57b31880a7bdb5d9fee838ec75e",
+    "deco/stpatricks-back.svg": "2496be68c0edbd22f197265743b01893d0ee6a11dfde19fbea520fee9325c51b",
+    "deco/stpatricks-front.svg": "5313a44ecbad0b4aed12585461432fc44dc150e699194d759680ef5567355d06",
+    "deco/thanksgiving-back.svg": "007f24e02c674822630107110e0224a99ab37a170b004dd0402f176b75ca7656",
+    "deco/thanksgiving-front.svg": "956ab7359d6151fa59d4ba47981bda2cbb9728407e8631ffe8a5371d92d48223",
+    "deco/valentines-back.svg": "fa58088197327ded3ea8e6027662c5149f2ebc78c30bbf9ddaac83041b6a70b4",
+    "deco/valentines-front.svg": "a24d8873fe705b4d2e89801e0fac95e5dcbfdf80ac2b6cb30e97a01baa7c824c",
+    "fonts/LICENSE.txt": "7c7f5bdaa7e5078f9371e2c569f659675a02c3a83ebd6cda53c5d614d6dfc827",
+    "fonts/big-shoulders-stencil.woff2": "53fb5cde116a7379be0f8efd06a68f63b783815b6bf32c35719b2bcdfc7c01f7",
+    "fonts/big-shoulders.woff2": "beb298d36fba66530a000d042b8e89b0e40c11a0f0b606999eac79dde063c8bd",
+    "fonts/rubik.woff2": "174597b3164a860da107e8d264fc280f5d0067158c62254c5294b638a6e2e96f",
+    "index.html": "7f168be69607c4a88ad0665f60b92c5590c9f8eb949f03a2c406de9e44d0a34b",
+    "scene-day.svg": "f456ffaf90ca6920f2130d0f55f3aef75da1b109ade2eab23ee3fcadcb9367e5",
+    "scene-night.svg": "d050f5364553ae19ea4e92b19e63cfbe52a095ffff39dc97d8c3956fec96a8e5",
+    "starter.js": "281aa59c95bb4c726de78a99cf2db8903a95d18bcf3b4a2f4376d4e0c104691e",
+    "updater.js": "1d9bda0d98a180c1ac18925472cbbce946f4c86348571d2717466eaf1276f6f7",
+    "version.js": "4a323de9b0669f0ea336f4957f82b7d31befbe5b7ee515e21fb2a35f4fb9324c"
+  }
+}

@@ -1,0 +1,860 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#a8dcf6">
+<title>Bulk Mania</title>
+<style>
+@font-face{font-family:"Big Shoulders";src:url(fonts/big-shoulders.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Big Shoulders Stencil";src:url(fonts/big-shoulders-stencil.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Rubik";src:url(fonts/rubik.woff2) format("woff2");font-weight:300 900;font-display:swap}
+/* Sky, grass and a grocery shelf: light blue header, neutral gray page and actions, yellow price tags, tomato red for "over" and "no" */
+:root{color-scheme:light;
+  --page:#f0f1f2;--surface:#fff;--ink:#1e2124;--mute:#60666c;--line:#d9dcdf;--track:#d6d9dc;
+  --herb:#3b4046;--herb-ink:#fff;--herb-soft:#e7e9eb;
+  --sky:#a8dcf6;--sky-top:#7cc5ee;--sky-low:#c6e9fa;--sky-ink:#1e2327;--grass:#67c24a;--grass-d:#4ba337;
+  --tag:#ffd43b;--tag-ink:#1f1a06;--tomato:#c3321e;--tomato-ink:#fff;--tab:#cdd1d5;--tab-ink:#2c3136;
+  --display:"Big Shoulders","Arial Narrow",sans-serif;--text:"Rubik",system-ui,sans-serif}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;
+  --page:#121314;--surface:#1d1f21;--ink:#e9ebec;--mute:#a3a8ad;--line:#313438;--track:#383b3f;
+  --herb:#c9cdd1;--herb-ink:#141516;--herb-soft:#2b2e31;
+  --sky:#1c3550;--sky-top:#0a1627;--sky-low:#1f3a58;--sky-ink:#ffe08a;--grass:#3f8a34;--grass-d:#2f6e27;
+  --tomato:#ff8c78;--tomato-ink:#2a0b05;--tab:#2a2d31;--tab-ink:#c9cdd1}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--page)}
+html,body{overscroll-behavior-x:none}
+body{margin:0;background:var(--page);color:var(--ink);font:16px/1.5 var(--text);-webkit-text-size-adjust:100%;padding:0 env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+
+/* Header: the chicken on a strip of grass under the sky */
+/* Header: a sky (CSS gradient, so it grows with the words) over the farmyard scene, which is full width and sits on the bottom edge */
+.sky{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--sky-top),var(--sky-low));color:var(--sky-ink);min-height:min(50vw,20rem);padding:calc(env(safe-area-inset-top,0px) + 1.3rem) 1.25rem 2.5rem}
+.stage{position:absolute;left:0;right:0;bottom:0;max-width:40rem;margin:auto;aspect-ratio:2/1}
+.stage img{position:absolute;inset:0;display:block;width:100%;height:100%}
+@media(min-width:40rem){.stage{-webkit-mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent);mask-image:linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent)}}
+.words{position:relative;z-index:1;max-width:32rem;margin:auto}
+.words>*{max-width:calc(54% - .25rem)}
+h1{font-family:"Big Shoulders Stencil",var(--display);font-weight:900;font-size:clamp(2.7rem,13vw,3.6rem);line-height:.86;letter-spacing:.01em;margin:0}
+.sub{margin:.55rem 0 0;font-size:.95rem;font-weight:500;line-height:1.35}
+html[data-holiday="stpatricks"] .sub{text-shadow:0 0 3px var(--sky-low),0 0 8px var(--sky-low),0 0 12px var(--sky-low)}  /* readable over the rainbow */
+/* List and Prep: folder tabs standing on the top edge of the page, the open one the same color as the page */
+.tabs{position:relative;z-index:2;display:flex;align-items:flex-end;gap:.25rem;max-width:32rem;margin:-2rem auto 0;padding:0 1.25rem}
+.tabs button{position:relative;display:inline-flex;align-items:center;justify-content:center;width:3.5rem;height:2rem;padding:0;border-radius:10px 10px 0 0;background:var(--tab);color:var(--tab-ink);font-weight:700;font-size:.95rem;line-height:1.2;box-shadow:inset 0 -6px 6px -6px rgba(0,0,0,.25)}
+.tabs button[aria-selected="true"]{background:var(--page);color:var(--ink);box-shadow:none}
+.tabs .count{position:absolute;top:-.55rem;right:-.5rem;min-width:1.2rem;height:1.2rem;padding:0 .3rem;border-radius:99px;background:var(--tag);color:var(--tag-ink);font-size:.7rem;font-weight:800;line-height:1.2rem;text-align:center;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+
+main{max-width:32rem;margin:auto;padding:1.4rem 1.25rem 3rem}
+h2{font-family:var(--display);font-weight:800;font-size:1.85rem;line-height:1;letter-spacing:.005em;margin:2.4rem 0 .4rem}
+h3{font-family:var(--display);font-weight:800;font-size:1.25rem;line-height:1.1;margin:1.5rem 0 .4rem}
+
+/* Inputs */
+label{display:block;margin-bottom:1.15rem;font-size:.9rem;font-weight:600;color:var(--mute)}
+input,select{display:block;width:100%;font:inherit;font-weight:400;font-size:1rem;margin-top:.35rem;padding:.65rem .8rem;border:1.5px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink)}
+input::placeholder{color:var(--mute);opacity:.8}
+select{appearance:none;-webkit-appearance:none;padding-right:2.3rem;background-repeat:no-repeat;background-position:right .85rem center;background-size:12px 8px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%233b4046' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+@media(prefers-color-scheme:dark){select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23c9cdd1' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}}
+input:focus-visible,select:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--herb);outline-offset:2px}
+.two{display:grid;grid-template-columns:1fr 1.5fr;column-gap:.9rem}
+
+/* Budget: big number, a track that fills green, a yellow thumb like a price tag */
+.bhead{display:flex;justify-content:space-between;align-items:baseline;gap:1rem}
+.budget b{font-family:var(--display);font-weight:800;font-size:2.4rem;line-height:.9;color:var(--ink);font-variant-numeric:tabular-nums}
+input[type=range]{-webkit-appearance:none;appearance:none;height:32px;padding:0;margin:.4rem 0 0;border:0;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:10px;border-radius:10px;background:linear-gradient(90deg,var(--herb) var(--fill,37.5%),var(--track) var(--fill,37.5%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;height:28px;margin-top:-9px;border-radius:50%;background:var(--sky);border:3px solid var(--herb);box-shadow:0 1px 3px rgba(0,0,0,.25)}
+input[type=range]::-moz-range-track{height:10px;border-radius:10px;background:var(--track)}
+input[type=range]::-moz-range-progress{height:10px;border-radius:10px;background:var(--herb)}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--sky);border:3px solid var(--herb)}
+.ends{display:flex;justify-content:space-between;font-size:.8rem;font-weight:400;color:var(--mute)}
+
+/* Filters and settings */
+details.box{background:var(--surface);border:1.5px solid var(--line);border-radius:14px;margin:.4rem 0 1.15rem}
+details.box>summary{list-style:none;cursor:pointer;padding:.85rem 2.8rem .85rem 1rem;position:relative;font-weight:600;border-radius:14px}
+details.box>summary::-webkit-details-marker{display:none}
+details.box>summary::after{content:"";position:absolute;right:1.15rem;top:1.15rem;width:.55rem;height:.55rem;border-right:2.5px solid var(--herb);border-bottom:2.5px solid var(--herb);transform:rotate(45deg);transition:transform .15s}
+details.box[open]>summary::after{transform:rotate(-135deg);top:1.4rem}
+summary small{display:block;font-weight:400;font-size:.85rem;color:var(--mute);margin-top:.1rem}
+details.box>:not(summary){margin-inline:1rem}
+details.box>:last-child{margin-bottom:1rem}
+fieldset{border:0;padding:0;margin:.9rem 0 0}
+fieldset:first-child{margin-top:0}
+legend{font-family:var(--display);font-weight:800;font-size:1.1rem;color:var(--ink);padding:0}
+.chip{display:inline-block;margin:.4rem .35rem 0 0;font-size:.9rem;font-weight:500;color:var(--ink)}
+.chip input{position:absolute;opacity:0;width:1px;height:1px;margin:0;padding:0}
+.chip span{display:block;padding:.35rem .8rem;border:1.5px solid var(--line);border-radius:99px;background:var(--surface);cursor:pointer}
+.chip input:checked+span{background:var(--herb);border-color:var(--herb);color:var(--herb-ink)}
+.chip input:checked+span::before{content:"✓ "}
+fieldset.no .chip input:checked+span{background:var(--tomato);border-color:var(--tomato);color:var(--tomato-ink)}
+fieldset.no .chip input:checked+span::before{content:"✕ "}
+.chip input:focus-visible+span{outline:3px solid var(--herb);outline-offset:2px}
+
+/* Buttons, notes, links */
+button{width:100%;font:inherit;font-weight:600;padding:.85rem 1rem;border:0;border-radius:12px;background:var(--herb);color:var(--herb-ink);cursor:pointer}
+button:disabled{opacity:.5}
+button.ghost{background:transparent;color:var(--herb);border:1.5px solid var(--herb);padding:.7rem 1rem}
+button.small{width:auto;padding:0;border:0;font-weight:700;font-size:.875rem;background:none;color:var(--herb);text-decoration:underline}
+p.note{color:var(--mute);font-size:.875rem}
+a{color:var(--herb);font-weight:700;overflow-wrap:anywhere}
+.hint{display:block;margin-top:.45rem;font-size:.875rem;font-weight:600;color:var(--herb)}
+.hint:empty{display:none}
+
+/* Dishes: a shelf of products, each with a hang tag */
+#out{overflow-x:clip}
+.dish{background:var(--surface);border:1.5px solid var(--line);border-radius:16px;margin:.7rem 0;overflow:hidden;touch-action:pan-y pinch-zoom}
+.dish.isover .dname{color:var(--mute)}
+.dish.dragging{user-select:none;-webkit-user-select:none}
+.dish.arrive{animation:arrive .45s ease-out}
+@keyframes arrive{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.dhead{display:grid;grid-template-columns:1fr auto;gap:.9rem;align-items:start;width:100%;text-align:left;background:none;color:var(--ink);font-weight:400;padding:1rem 1rem 1rem 1.05rem;border-radius:0}
+.dinfo{min-width:0}
+.dname{display:block;font-weight:600;font-size:1.06rem;line-height:1.3}
+.dmeta{display:block;color:var(--mute);font-size:.875rem;margin-top:.2rem}
+.tag{position:relative;display:flex;flex-direction:column;align-items:flex-end;min-width:5.6rem;padding:.45rem .7rem .45rem 1.45rem;background:var(--tag);color:var(--tag-ink);border-radius:3px;
+  clip-path:polygon(.85rem 0,100% 0,100% 100%,.85rem 100%,0 50%)}
+.tag::before{content:"";position:absolute;left:.62rem;top:50%;width:.44rem;height:.44rem;margin-top:-.22rem;border-radius:50%;background:var(--surface)}
+.dprice{font-family:var(--display);font-weight:800;font-size:1.7rem;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tper{font-size:.72rem;font-weight:700;white-space:nowrap;margin-top:.2rem}
+.isover .tag{background:var(--tomato);color:var(--tomato-ink)}
+.dbody{padding:0 1.05rem 1.1rem;border-top:1.5px dashed var(--line)}
+/* Buy and prepare: a check on every dish; checked dishes get a strip of sky */
+.prepbox{display:flex;align-items:center;gap:.65rem;margin:0;padding:.7rem 1.05rem;border-top:1.5px dashed var(--line);color:var(--ink);font-size:.95rem;font-weight:600;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.prepbox input{-webkit-appearance:none;appearance:none;flex:none;display:grid;place-content:center;width:1.5rem;height:1.5rem;margin:0;padding:0;border:2px solid var(--mute);border-radius:50%;background:var(--surface);cursor:pointer}
+.prepbox input::after{content:"";width:.4rem;height:.72rem;margin-top:-.15rem;border:solid var(--herb);border-width:0 3px 3px 0;transform:rotate(45deg);opacity:0}
+.prepbox input:checked{border-color:var(--herb);background:var(--sky)}
+.prepbox input:checked::after{opacity:1}
+.prepbox small{margin-left:auto;font-size:.8rem;font-weight:500}
+.dish.picked{border-color:var(--herb)}
+.dish.picked .prepbox{background:var(--sky);color:var(--sky-ink);border-top-color:transparent}
+/* Prep: your shopping lists, with prices you can type over */
+#prepView h2{margin-top:.2rem}
+.psum{margin:0 0 .2rem;font-weight:600}
+.pempty{background:var(--surface);border:1.5px dashed var(--line);border-radius:16px;padding:1.2rem 1.1rem;margin-top:1rem}
+.pempty p{margin:0 0 1rem}
+.prow{display:grid;grid-template-columns:1fr auto;column-gap:.8rem;row-gap:.1rem;align-items:center;padding:.6rem 0;border-bottom:1.5px dashed var(--line)}
+.pname{grid-column:1;grid-row:1;font-weight:500;line-height:1.3}
+.pmeta{grid-column:1;grid-row:2;font-size:.8rem;color:var(--mute);font-variant-numeric:tabular-nums}
+.pmeta a{margin-left:.5rem;white-space:nowrap}
+.price{grid-column:2;grid-row:1/span 2;display:flex;align-items:center;gap:.3rem;font-weight:700}
+.price input{width:5.4rem;margin:0;padding:.5rem .55rem;text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+.price.mine input{border-color:var(--herb);background:var(--herb-soft)}
+.ptotal{display:flex;justify-content:space-between;padding:.6rem 0 .1rem;border-top:2px solid var(--ink);margin-top:.15rem;font-weight:800;font-variant-numeric:tabular-nums}
+.pmore{margin-top:.9rem;border-top:1.5px dashed var(--line)}
+.pmore>summary{cursor:pointer;list-style:none;padding:.75rem 0 .25rem;font-weight:700;color:var(--herb)}
+.pmore>summary::-webkit-details-marker{display:none}
+.pmore>summary::after{content:" ▾"}
+.pmore[open]>summary::after{content:" ▴"}
+.pbar{position:sticky;bottom:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:1rem;margin:1.2rem -1.25rem -3rem;padding:.75rem 1.25rem calc(.75rem + env(safe-area-inset-bottom,0px));background:var(--herb);color:var(--herb-ink);font-weight:700}
+.pbar b{font-family:var(--display);font-size:1.9rem;line-height:1;font-weight:800;font-variant-numeric:tabular-nums}
+.dbody h2{font-size:1.5rem;margin:1.8rem 0 .2rem}
+.mac{background:var(--herb-soft);border-radius:12px;padding:.7rem .85rem .75rem;margin-top:1rem}
+.mac p{margin:0 0 .35rem;font-size:.8rem;font-weight:700;color:var(--mute)}
+.macs{display:grid;grid-template-columns:repeat(4,1fr);gap:.25rem}
+.macs b{display:block;font-family:var(--display);font-weight:800;font-size:1.5rem;line-height:1;color:var(--ink);font-variant-numeric:tabular-nums}
+.macs span{font-size:.75rem;color:var(--mute)}
+.row{display:flex;justify-content:space-between;gap:1rem;padding:.5rem 0;border-bottom:1.5px dashed var(--line);font-variant-numeric:tabular-nums}
+.row a{font-size:.85rem;white-space:nowrap}
+.total{font-weight:800;border-bottom:0;border-top:2px solid var(--ink);margin-top:.1rem}
+.over{color:var(--tomato)}
+.total.over{border-top-color:var(--tomato)}
+.amts,.plain{list-style:none;padding:0;margin:.3rem 0}
+.amts li,.plain li{display:flex;justify-content:space-between;gap:1rem;padding:.42rem 0;border-bottom:1.5px dashed var(--line)}
+.amts li span:last-child{font-weight:700;text-align:right}
+.steps{list-style:none;counter-reset:step;padding:0;margin:.4rem 0}
+.steps li{counter-increment:step;position:relative;padding:.12rem 0 .6rem 2.4rem}
+.steps li::before{content:counter(step);position:absolute;left:0;top:0;width:1.7rem;height:1.7rem;border-radius:50%;background:var(--herb-soft);color:var(--herb);font-family:var(--display);font-weight:800;font-size:1.05rem;line-height:1.7rem;text-align:center}
+
+/* AI, dialog, toast, footer */
+.ai{display:none}
+body.haskey .ai{display:block}
+#goai{margin-bottom:.5rem}
+dialog{border:0;border-radius:18px;padding:1.25rem;max-width:22rem;background:var(--surface);color:var(--ink);box-shadow:0 10px 40px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(12,13,14,.5)}
+dialog p{margin:0 0 1rem}
+.btns{display:flex;gap:.75rem}
+.btns button{flex:1}
+#toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));width:min(30rem,calc(100% - 2rem));display:flex;align-items:center;gap:1rem;padding:.8rem 1rem;border-radius:14px;background:#1e2124;color:#fff;box-shadow:0 8px 28px rgba(0,0,0,.3);z-index:10}
+#toast span{flex:1}
+#toast button{width:auto;padding:.4rem .95rem;background:var(--tag);color:var(--tag-ink);border:0;border-radius:99px;font-weight:800}
+#recText{margin-top:2.4rem}
+#ver button{margin-left:.25rem}
+@media(prefers-reduced-motion:reduce){.dish.arrive{animation:none}details.box>summary::after{transition:none}}
+</style></head><body>
+<header class="sky">
+<div class="stage" aria-hidden="true"><picture><source srcset="scene-night.svg" media="(prefers-color-scheme: dark)"><img src="scene-day.svg" alt=""></picture><img id="decoBack" alt="" hidden><img src="chicken.svg" alt=""><img id="decoFront" alt="" hidden></div>
+<div class="words"><h1>Bulk Mania</h1><p class="sub">Here at Bulk Mania we strive for mean muscles at a lean price!</p></div>
+</header>
+<nav class="tabs" role="tablist" aria-label="Views"><button id="tabList" role="tab" type="button" aria-selected="true" aria-controls="listView">List</button><button id="tabPrep" role="tab" type="button" aria-selected="false" aria-controls="prepView">Prep<span id="prepCount" class="count" hidden></span></button></nav>
+<main>
+<div id="listView" role="tabpanel" aria-labelledby="tabList">
+<div class="two">
+<label>Servings<input id="servings" type="number" min="1" max="60" inputmode="numeric" value="8"></label>
+<label>Store<select id="store"></select></label>
+</div>
+<label class="budget"><span class="bhead"><span>Budget for the batch</span><b id="budgetVal">$50</b></span><input id="budget" type="range" min="20" max="100" step="5" value="50" aria-describedby="budgetVal"><span class="ends"><span>$20</span><span>$100</span></span></label>
+<details class="box"><summary>Filters<small id="pickSum">Bowls or pasta, protein, excludes, cuisine, diet and cooking</small></summary><div id="picks"></div></details>
+<label>Already have (pantry, fridge, freezer)<input id="pantry" placeholder="Rice, onions, frozen chicken…"></label>
+<label class="ai">Add from a photo of your fridge or pantry (uses AI)<input id="photo" type="file" accept="image/*" multiple></label>
+<label>Must-haves and foods to skip<input id="notes" placeholder="Chicken, rice, no mushrooms"><span class="hint" id="notesHint"></span></label>
+<button id="goai" class="ghost ai" type="button">Ask AI for a cheaper idea</button>
+<p class="note" id="status">Prices and macros are rough estimates, so check prices in the store’s app.</p>
+<section id="out"></section>
+<details class="box" id="settings"><summary>AI settings<small>Optional. The planner works without it.</small></summary>
+<p class="note">The app works without this. Add an Anthropic API key to also get AI dish ideas and to read fridge photos. It asks you before every use and shows the cost.</p>
+<label>Anthropic API key<input id="apikey" type="password" autocomplete="off" placeholder="sk-ant-…"></label>
+<label>Model<select id="model">
+<option value="claude-haiku-5-5">Haiku 5.5 (cheapest)</option>
+<option value="claude-sonnet-5-6">Sonnet 5.6 (smarter)</option>
+</select></label>
+<p class="note" id="spent"></p>
+</details>
+<p class="note" id="recText"></p>
+<p class="note" id="ver"><span id="verText"></span><button id="verCheck" class="small" type="button" hidden>Check for updates</button></p>
+</div>
+<div id="prepView" role="tabpanel" aria-labelledby="tabPrep" hidden></div>
+</main>
+<dialog id="ask"><p id="askText"></p><div class="btns"><button id="askNo" class="ghost" type="button">Cancel</button><button id="askYes" type="button">Continue</button></div></dialog>
+<script src="version.js"></script>
+<script src="starter.js"></script>
+<script src="data.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const store_={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const money=n=>"$"+n.toFixed(2);
+const el=(tag,cls,text)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e};
+/* ---------- Holiday decorations on the header, picked by today's date ("#holiday=name" in the address previews one) ---------- */
+const HOLIDAYS=["newyear","christmas","valentines","stpatricks","easter","july4","halloween","thanksgiving"];
+function easterSunday(y){
+  const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,
+    i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),n=h+l-7*m+114;
+  return new Date(y,Math.floor(n/31)-1,n%31+1);
+}
+function holidayFor(d){                              // only on the day itself
+  const y=d.getFullYear(),mo=d.getMonth(),day=d.getDate(),md=(mo+1)*100+day;
+  const fixed={101:"newyear",214:"valentines",317:"stpatricks",704:"july4",1031:"halloween",1225:"christmas",1231:"newyear"}[md];
+  if(fixed)return fixed;
+  const e=easterSunday(y);
+  if(e.getMonth()===mo&&e.getDate()===day)return "easter";
+  if(mo===10&&day===1+(4-new Date(y,10,1).getDay()+7)%7+21)return "thanksgiving";  // the 4th Thursday
+  return null;
+}
+function decorate(){
+  const m=/holiday=(\w+)/.exec(location.hash),key=m&&HOLIDAYS.includes(m[1])?m[1]:holidayFor(new Date());
+  if(document.documentElement.dataset.holiday===(key||""))return;
+  document.documentElement.dataset.holiday=key||"";
+  for(const [id,part] of [["decoBack","back"],["decoFront","front"]]){
+    const im=$(id);if(key){im.src="deco/"+key+"-"+part+".svg";im.hidden=false}else{im.hidden=true;im.removeAttribute("src")}
+  }
+}
+decorate();
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)decorate()});
+window.addEventListener("hashchange",decorate);
+let renderTimer=0;const later=()=>{clearTimeout(renderTimer);renderTimer=setTimeout(render,120)};
+
+/* ---------- Recipes: built into the app, plus the online list on GitHub ---------- */
+const RECIPE_FEED="https://raw.githubusercontent.com/carlagueros-ops/cart-meal-planner/main/recipes.json";
+const FEED_KEY="bm:feed";
+let ING={},RECIPES=[],BYID={},recipesUpdated="",recipesOnline=false;
+function useData(d,online){ING=d.ING;RECIPES=d.RECIPES;BYID=d.BYID;recipesUpdated=d.updated;recipesOnline=online;recipeLine()}
+function niceDate(s){const m=/^(\d{4})-(\d\d)-(\d\d)/.exec(s||"");return m?new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString([],{month:"short",day:"numeric"}):""}
+function recipeLine(note){
+  const e=$("recText");if(!e)return;
+  const n=RECIPES.filter(r=>r.type!=="dessert").length,when=niceDate(recipesUpdated);
+  e.textContent=note||`${n} dishes${recipesOnline?" from the online list":""}${when?", updated "+when:""}.`;
+}
+{ /* Start with the newer of the built-in list and the last one downloaded */
+  const starter=buildData(window.STARTER);
+  let cached=null;try{const t=store_.get(FEED_KEY);if(t)cached=buildData(JSON.parse(t))}catch(e){}
+  if(cached&&cached.RECIPES.length>=10&&cached.updated>=starter.updated)useData(cached,true);else useData(starter,false);
+}
+let recipeBusy=false;
+async function checkRecipes(manual){
+  if(recipeBusy)return;recipeBusy=true;
+  if(manual)recipeLine("Checking for new recipes…");
+  try{
+    const res=await fetch(RECIPE_FEED+"?t="+Date.now(),{cache:"no-store"});
+    if(!res.ok)throw new Error("feed");
+    const text=await res.text(),d=buildData(JSON.parse(text));
+    store_.set("recipes:checked",String(Date.now()));
+    if(d.RECIPES.length<10)throw new Error("too few");
+    if(text!==store_.get(FEED_KEY)||!recipesOnline){
+      const before=new Set(RECIPES.map(r=>r.id)),added=d.RECIPES.filter(r=>!before.has(r.id)).length;
+      store_.set(FEED_KEY,text);useData(d,true);render();
+      if(added&&window.appToast)appToast(added===1?"1 new recipe added.":added+" new recipes added.");
+    }
+    recipeLine();
+  }catch(e){recipeLine();if(manual&&window.appToast)appToast("Couldn’t get the online recipe list. Using the saved one.")}
+  recipeBusy=false;
+}
+setTimeout(checkRecipes,1500);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&Date.now()-(+store_.get("recipes:checked")||0)>36e5)checkRecipes()});
+$("verCheck").addEventListener("click",()=>checkRecipes(true));
+
+/* ---------- Stores: [name, price level vs. Walmart, product search link] ---------- */
+const STORES=[["Albertsons",1.15],["Aldi",.88,"https://www.aldi.us/results?q="],["Food Lion",1],["H-E-B",.95],["Hy-Vee",1.1],["Jewel-Osco",1.15],["Kroger",1.05,"https://www.kroger.com/search?query="],["Meijer",1],["Publix",1.2],["Safeway",1.15],["Target",1.08,"https://www.target.com/s?searchTerm="],["Trader Joe’s",1],["Walmart",1,"https://www.walmart.com/search?q="],["Whole Foods",1.3],["Other store",1]];
+for(const [name] of STORES){const o=document.createElement("option");o.value=o.textContent=name;$("store").append(o)}
+{ /* Match what was typed before the store was a list */
+  const old=(store_.get("store")||"").toLowerCase().replace(/[^a-z]/g,"");
+  const hit=old&&STORES.find(([n])=>{const k=n.toLowerCase().replace(/[^a-z]/g,"");return old.includes(k)||k.includes(old)});
+  store_.set("store",hit?hit[0]:(old?"Other store":"Walmart"));
+}
+const storeMult=s=>{const m=STORES.find(x=>x[0]===s);return m?m[1]:1};
+
+/* ---------- Saved inputs and chips ---------- */
+["servings","budget","store","notes","pantry","apikey","model"].forEach(k=>{
+  const v=store_.get(k);if(v!==null)$(k).value=v;
+  $(k).addEventListener("input",()=>{store_.set(k,$(k).value);if(k==="apikey")keyState();else later()});
+  $(k).addEventListener("change",()=>store_.set(k,$(k).value));
+});
+{ /* Budget slider: $20 to $100 in $5 steps */
+  const b=$("budget"),v=Math.min(100,Math.max(20,Math.round((+store_.get("budget")||50)/5)*5));
+  b.value=v;store_.set("budget",String(v));
+  const show=()=>{$("budgetVal").textContent="$"+b.value;b.style.setProperty("--fill",((b.value-20)/80*100)+"%")};show();
+  b.addEventListener("input",show);
+}
+function keyState(){document.body.classList.toggle("haskey",!!$("apikey").value.trim())}
+keyState();
+const groups={
+  "Type":["Bowls","Pasta & noodles"],
+  "Protein":["Chicken","Ground turkey","Beef","Pork"],
+  "Exclude":["Peanuts","Tree nuts","Shellfish","Fish","Dairy","Eggs","Gluten","Soy","Sesame","Coconut","Mushrooms","Spicy"],
+  "Cuisine":["Italian","Mexican","Asian","American","Indian","Japanese","Thai","Greek","Southern","Korean","Mediterranean"],
+  "Diet":["High protein","Low carb"],
+  "Cooking":["30 minutes or less","Slow cooker","Instant Pot","Air fryer","No oven","Freezer-friendly"]
+};
+/* The dairy-free and gluten-free chips moved to Exclude */
+for(const [a,b] of [["Dairy-free","Dairy"],["Gluten-free","Gluten"]])if(store_.get("pick:"+a)==="1"){store_.set("pick:"+b,"1");store_.del("pick:"+a)}
+for(const [name,list] of Object.entries(groups)){
+  const set=document.createElement("fieldset"),head=document.createElement("legend");head.textContent=name;set.append(head);if(name==="Exclude")set.className="no";
+  for(const item of list){
+    const l=el("label","chip"),c=document.createElement("input"),s=el("span",null,item);
+    c.type="checkbox";c.value=item;c.checked=store_.get("pick:"+item)==="1";
+    c.onchange=()=>{store_.set("pick:"+item,c.checked?"1":"0");render()};
+    l.append(c,s);set.append(l);
+  }
+  $("picks").append(set);
+}
+const picked=()=>new Set([...document.querySelectorAll("#picks input:checked")].map(c=>c.value));
+/* Open web links in the phone's browser */
+document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[href^='http']");if(a){e.preventDefault();window.location.href=a.href}});
+
+/* ---------- Matching ---------- */
+const FLAG_WORDS={dairy:"d",milk:"d",egg:"e",eggs:"e",gluten:"g",wheat:"g",peanut:"n",peanuts:"n",nut:"nt",nuts:"nt","tree nut":"t","tree nuts":"t",shellfish:"s",shrimp:"s",fish:"f",soy:"y",sesame:"z",coconut:"k"};
+/* Exclude chips: allergen letters from the recipe list, or specific ingredients */
+const SPICY_IDS=["gochujang","chipotle","buffalo","redcurry","greencurry","sriracha","jalapeno"];
+const SPICY_NAME=/\b(hot|spicy|nashville|vindaloo|kung pao|general tso|firecracker|diablo|jerk)\b/i;
+const isSpicy=r=>r.items.some(x=>SPICY_IDS.includes(x.id))||SPICY_NAME.test(r.name);
+const EXCLUDE_FLAGS={"Peanuts":"n","Tree nuts":"t","Shellfish":"s","Fish":"f","Dairy":"d","Eggs":"e","Gluten":"g","Soy":"y","Sesame":"z","Coconut":"k"};
+const EXCLUDE_IDS={"Mushrooms":["mushrooms","creamsoup"]};
+const CONTAINS={d:"milk",e:"eggs",g:"wheat (gluten)",n:"peanuts",t:"tree nuts",s:"shellfish",f:"fish",y:"soy",z:"sesame",k:"coconut"};
+function excluded(r,p){
+  for(const [chip,f] of Object.entries(EXCLUDE_FLAGS))if(p.picks.has(chip)&&r.flags.includes(f))return true;
+  for(const [chip,ids] of Object.entries(EXCLUDE_IDS))if(p.picks.has(chip)&&r.items.some(x=>ids.includes(x.id)))return true;
+  if(p.picks.has("Spicy")&&isSpicy(r))return true;
+  return false;
+}
+function containsText(r){const c=Object.keys(CONTAINS).filter(k=>r.flags.includes(k)).map(k=>CONTAINS[k]);return c.length?"Usually contains "+c.join(", ")+".":"No common allergens in the usual brands."}
+/* Must-haves and foods to skip, in plain words: "chicken, rice, no mushrooms".
+   A word on its own is a must-have; "no", "without", "skip" and the like mark foods to skip.
+   Every must-have has to be in the dish; "or" gives choices ("chicken or turkey"). */
+const NAMED={chicken:["chicken","chickenbreast","rotisserie","groundchicken"],"chicken breast":["chickenbreast"],"chicken thigh":["chicken"],"ground chicken":["groundchicken"],
+  turkey:["groundturkey"],"ground turkey":["groundturkey"],beef:["groundbeef","meatballs","chuck","roundroast","sirloin","flank","ribeye","brisket"],
+  pork:["pork","groundpork","porkshoulder","porksirloin"],"ground pork":["groundpork"],bacon:["bacon"],brisket:["brisket"],
+  "ground beef":["groundbeef"],hamburger:["groundbeef"],steak:["sirloin","flank","ribeye"],
+  cheese:["cheese","mozz","parmesan","feta","ricotta","creamcheese","alfredo","tortellini","ravioli","quesofresco"],
+  bean:["blackbeans","pintos","kidney","refried","chickpeas"],rice:["rice","brownrice"],"brown rice":["brownrice"],potato:["potatoes"],"sweet potato":["sweetpot"],
+  tomato:["tomato","cannedtom","rotel","tomatopaste","marinara","salsa","ketchup"]};
+const KINDS={bowl:r=>r.type==="bowl",pasta:r=>r.type==="pasta",spicy:isSpicy,
+  noodle:r=>r.items.some(x=>["eggnoodles","noodles","ramen"].includes(x.id))||/noodle|lo mein|ramen|yakisoba/i.test(r.name),
+  "instant pot":r=>r.tags.has("ip"),"slow cooker":r=>r.tags.has("sc"),crockpot:r=>r.tags.has("sc"),"crock pot":r=>r.tags.has("sc"),
+  "air fryer":r=>r.tags.has("af"),oven:r=>r.tags.has("oven"),"low carb":r=>r.tags.has("lc"),"high protein":r=>r.tags.has("hp")};
+const singular=w=>w.replace(/ies$/,"y").replace(/(o|ch|sh)es$/,"$1").replace(/([^su])s$/,"$1");
+function readNotes(text){
+  const must=[],skip=[];
+  for(const clause of text.toLowerCase().replace(/[“”"!?()]/g," ").split(/[,;.\n]|\bbut\b/)){
+    for(let part of clause.split(/\s+(?=(?:no|without|not|except|minus|skip|avoid)\s)/)){
+      part=part.trim();if(!part)continue;
+      let neg=false,m=part.match(/^(no|skip|without|hate|avoid|allergic to|not|don'?t like|dislike|except|minus|leave out|nothing with)\s+/);
+      if(m){neg=true;part=part.slice(m[0].length)}
+      else if((m=part.match(/^(must haves?|must-haves?|must have|must include|must|wants?|needs?|include|has|have|with|love|only)\s*:?\s+/)))part=part.slice(m[0].length);
+      for(const t of part.split(/\band\b|&|\+|\bwith\b/)){
+        const alts=t.split(/\bor\b|\//).map(x=>x.replace(/^\s*(any|the|a|an|some)\s+/,"").replace(/\s+/g," ").trim()).filter(Boolean);
+        if(!alts.length)continue;
+        if(neg)skip.push(...alts);else must.push(alts);
+      }
+    }
+  }
+  return {must,skip};
+}
+function wordHits(word,r){
+  const s=singular(word);
+  for(const k of [word,s]){
+    const f=FLAG_WORDS[k];if(f)return [...f].some(ch=>r.flags.includes(ch));
+    if(NAMED[k])return r.items.some(x=>NAMED[k].includes(x.id));
+    if(KINDS[k])return KINDS[k](r);
+    const cu=groups.Cuisine.find(c=>c.toLowerCase()===k);if(cu)return r.tags.has(cu);
+  }
+  const name=r.name.toLowerCase();
+  return [word,s].some(k=>k.length>=3&&(name.includes(k)||r.items.some(x=>{const g=ING[x.id];return g[0].toLowerCase().includes(k)||(g[4]||"").split(",").some(w=>w.trim()===k)})));
+}
+const STOP=new Set(["a","an","the","some","any","of","in","on","for","please","i","want","like","only","dish","dishes","meal","meals","food","foods","recipe","recipes"]);
+/* A food word: a protein, an ingredient, a cuisine, an allergen or a kind of dish */
+function isFood(w){
+  const s=singular(w);
+  if([w,s].some(k=>FLAG_WORDS[k]||NAMED[k]||KINDS[k]||groups.Cuisine.some(c=>c.toLowerCase()===k)))return true;
+  return Object.values(ING).some(g=>{const b=g[0].replace(/\s*\(.*\)/,"").toLowerCase();return b===w||b===s||singular(b.split(" ").pop())===s||(g[4]||"").split(",").some(x=>x.trim()===w||x.trim()===s)});
+}
+/* Keep the words that are in some recipe. Food words typed together mean all of them
+   ("chicken rice" = chicken and rice), unless together they name a dish ("egg roll"). */
+function sortTerms(groups_,pool,skipping){
+  const used=[],missing=[];
+  for(const g of groups_){
+    const words=g.length===1?g[0].split(" ").filter(w=>!STOP.has(w)):[];
+    const phrase=pool.some(r=>g.some(w=>wordHits(w,r)));
+    if(words.length>1&&!NAMED[g[0]]&&!KINDS[g[0]]&&words.every(isFood)&&(skipping||!phrase||pool.some(r=>words.every(w=>wordHits(w,r))))){for(const w of words)used.push([w]);continue}
+    if(phrase){used.push(g);continue}
+    const hit=words.filter(w=>pool.some(r=>wordHits(w,r)));
+    if(hit.length){for(const w of hit)used.push([w]);for(const w of words)if(!hit.includes(w))missing.push([w]);continue}
+    missing.push(g);
+  }
+  return {used,missing};
+}
+function notesInfo(text){
+  const n=readNotes(text),a=sortTerms(n.must,RECIPES.filter(r=>r.type!=="dessert")),b=sortTerms(n.skip.map(w=>[w]),RECIPES,true);
+  n.mustUsed=a.used;n.mustMissing=a.missing;n.skipUsed=b.used.map(g=>g[0]);n.skipMissing=b.missing.map(g=>g[0]);
+  return n;
+}
+const listJoin=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+" and "+a[a.length-1];
+function notesLine(n){
+  const q=w=>"“"+w+"”",out=[],show=w=>groups.Cuisine.find(c=>c.toLowerCase()===w)||w;
+  if(n.mustUsed.length)out.push("Only dishes with "+listJoin(n.mustUsed.map(g=>g.map(show).join(" or ")))+".");
+  if(n.skipUsed.length)out.push("Skipping anything with "+listJoin(n.skipUsed.map(show))+".");
+  if(n.mustMissing.length)out.push("No dish has "+listJoin(n.mustMissing.map(g=>q(g.join(" or "))))+", so that’s not used.");
+  if(n.skipMissing.length)out.push("No recipe has "+listJoin(n.skipMissing.map(q))+" anyway.");
+  return out.join(" ");
+}
+const baseName=id=>ING[id][0].replace(/\s*\(.*\)/,"");
+function inPantry(id,pantry){
+  if(!pantry)return false;
+  const base=baseName(id).toLowerCase(),extra=ING[id][4];
+  const words=[base,base.replace(/^frozen |^canned |^shredded /,""),...(extra?extra.split(","):[])];
+  return words.some(w=>w&&pantry.includes(w.trim()));
+}
+function prefs(){
+  const b=+$("budget").value;
+  const p={servings:Math.round(+$("servings").value),budget:b>0?b:Infinity,store:$("store").value,picks:picked(),notes:notesInfo($("notes").value),pantry:$("pantry").value.toLowerCase()};
+  p.mult=storeMult(p.store);return p;
+}
+function dietOk(r,p,main){
+  if(excluded(r,p))return false;
+  if(main&&p.picks.has("High protein")&&!r.tags.has("hp"))return false;
+  if(main&&p.picks.has("Low carb")&&!r.tags.has("lc"))return false;
+  return true;
+}
+const ovenOk=(r,p)=>!(r.tags.has("oven")&&p.picks.has("No oven")&&!(r.tags.has("af")&&p.picks.has("Air fryer")));
+function fitsMain(r,p){
+  const pk=p.picks;
+  if(r.type==="dessert")return false;
+  const types=[pk.has("Bowls")&&"bowl",pk.has("Pasta & noodles")&&"pasta"].filter(Boolean);
+  if(types.length&&!types.includes(r.type))return false;
+  const prot=groups.Protein.filter(x=>pk.has(x));if(prot.length&&!prot.some(x=>r.proteins.includes(x)))return false;
+  const cuis=groups.Cuisine.filter(x=>pk.has(x));if(cuis.length&&!cuis.some(x=>r.tags.has(x)))return false;
+  if(!dietOk(r,p,true))return false;
+  if(pk.has("30 minutes or less")&&r.mins>30)return false;
+  const app=[["Slow cooker","sc"],["Instant Pot","ip"],["Air fryer","af"]].filter(([c])=>pk.has(c));
+  if(app.length&&!app.some(([,t])=>r.tags.has(t)))return false;
+  if(!ovenOk(r,p))return false;
+  if(pk.has("Freezer-friendly")&&!r.freezes)return false;
+  if(p.notes.skipUsed.some(w=>wordHits(w,r)))return false;
+  if(!p.notes.mustUsed.every(g=>g.some(w=>wordHits(w,r))))return false;
+  return true;
+}
+
+/* ---------- Cost: whole packages, minus what's at home ---------- */
+function shop(parts,p){
+  const need={};
+  for(const [r,n] of parts)for(const x of r.items)need[x.id]=(need[x.id]||0)+x.q*n;
+  const items=[],have=[];let used=0;
+  for(const [id,q] of Object.entries(need)){
+    if(id==="oil")continue;
+    if(inPantry(id,p.pantry)){have.push(baseName(id));continue}
+    const [name,price,per]=ING[id],packs=Math.max(1,Math.ceil(q/per-1e-9));
+    items.push({id,name:(packs>1?packs+" × ":"")+name,price:+(packs*price*p.mult).toFixed(2)});
+    used+=q/per*price*p.mult;
+  }
+  items.sort((a,b)=>b.price-a.price);
+  return {items,have,total:items.reduce((s,x)=>s+x.price,0),used};
+}
+function compute(p){
+  const list=RECIPES.filter(r=>fitsMain(r,p)).map(r=>({r,s:shop([[r,p.servings]],p)}));
+  list.sort((a,b)=>a.s.total-b.s.total||a.s.used-b.s.used);
+  return list;
+}
+
+/* ---------- Amounts for the batch ---------- */
+const COUNTED=/^(avocados|jalapeños|biscuits|rolls|wafers|sheets|eggs|onions|cloves|peppers|tomatoes|hearts|cucumber|stalks|zucchini|lemons|limes|sweet potatoes|apples|bananas|tortillas|meatballs|marshmallows|fillets|bay leaves|poblanos|serranos|slices|ears|radishes|beets|shallots|plantains|wrappers|squash|pineapple|baby bok choy)$/;
+function quarter(x){
+  const w=Math.floor(x+1e-9),r=x-w,f=r<.125?"":r<.375?"¼":r<.625?"½":r<.875?"¾":"";
+  const whole=r>=.875?w+1:w;
+  return (whole?String(whole):"")+f||"¼";
+}
+function single(u){return({tomatoes:"tomato","sweet potatoes":"sweet potato","cups dry":"cup dry","bay leaves":"bay leaf",radishes:"radish"})[u]||(/s$/.test(u)&&!/^(oz|lb|tbsp)$/.test(u)?u.slice(0,-1):u)}
+function plural(u){return({can:"cans",box:"boxes",packet:"packets",head:"heads",bunch:"bunches",chicken:"chickens",cucumber:"cucumbers",cup:"cups",jar:"jars",pineapple:"pineapples"})[u]||u}
+function amountText(id,q){
+  const [name,,per,,,unit]=ING[id],base=baseName(id),frac=q/per;
+  if(!unit)return `${base}: ${quarter(frac)} ${frac>1.12?"packages":"package"}`;
+  let [count,u]=unit,x=frac*count;
+  if(COUNTED.test(u)){const n=Math.max(1,Math.ceil(x-.05));return `${base}: ${n} ${n===1?single(u):plural(u)}`}
+  if(u==="oz"&&x>=16){x/=16;u="lb"}
+  if(u==="tbsp"&&x>=12){x/=16;u="cups"}
+  /* Small amounts from a package sold by the cup read better in spoons */
+  if((u==="cups"||u==="cup")&&x<.22){x*=16;u="tbsp"}
+  if(u==="tbsp"&&x<.9){x*=3;u="tsp"}
+  const shown=x>=10?String(Math.round(x)):quarter(x);
+  const one=x<=1.12&&shown!=="1¼";
+  return `${base}: ${x>=10||u==="oz"||u==="lb"?"about ":""}${shown} ${one?single(u):plural(u)}`;
+}
+function amounts(r,n){return r.items.map(x=>amountText(x.id,x.q*n))}
+
+/* ---------- Showing the results ---------- */
+let showMore=false,showOver=false,aiIdea=null;
+const openIds=new Set();
+/* Swipe a dish sideways to hide it; the next one moves up to take its place */
+let hiddenIds=new Set();try{hiddenIds=new Set(JSON.parse(store_.get("bm:hidden")||"[]"))}catch(e){}
+const saveHidden=()=>store_.set("bm:hidden",JSON.stringify([...hiddenIds]));
+let prevShown=new Set(),nowShown=new Set(),arriving=false;
+function arrive(c,id){if(arriving&&!prevShown.has(id))c.classList.add("arrive");nowShown.add(id);return c}
+function hideDish(r){
+  hiddenIds.add(r.id);saveHidden();arriving=true;render();
+  if(window.appToast)appToast("Hid "+r.name+".","Undo",()=>{hiddenIds.delete(r.id);saveHidden();render()},8000);
+}
+function removeAi(){
+  const old=aiIdea;aiIdea=null;store_.del("bm:ai");render();
+  if(window.appToast&&old)appToast("Removed the AI idea.","Undo",()=>{aiIdea=old;store_.set("bm:ai",JSON.stringify(old));render()},6000);
+}
+function bringBack(out,all,gone){
+  if(!gone)return;
+  const b=el("button","ghost","Bring back "+gone+" hidden "+(gone===1?"dish":"dishes"));b.type="button";b.style.marginTop=".5rem";
+  b.onclick=()=>{for(const m of all)hiddenIds.delete(m.r.id);saveHidden();render()};out.append(b);
+}
+function swipeable(a,onGone){
+  let id=null,x0=0,y0=0,dx=0,t0=0,drag=false,eat=false;
+  const back=()=>{a.classList.remove("dragging");a.style.transition="transform .2s ease, opacity .2s ease";a.style.transform="";a.style.opacity=""};
+  a.addEventListener("pointerdown",e=>{
+    if(id!==null||(e.pointerType==="mouse"&&e.button!==0)||e.target.closest("a,input,select,textarea,.dbody button,.prepbox"))return;
+    id=e.pointerId;x0=e.clientX;y0=e.clientY;dx=0;drag=false;a.style.transition="";
+  });
+  a.addEventListener("pointermove",e=>{
+    if(e.pointerId!==id)return;
+    const mx=e.clientX-x0,my=e.clientY-y0;
+    if(!drag){
+      if(Math.abs(my)>12&&Math.abs(my)>=Math.abs(mx)){id=null;return}
+      if(Math.abs(mx)<12)return;
+      drag=true;t0=performance.now();a.classList.add("dragging");try{a.setPointerCapture(id)}catch(_){}
+    }
+    dx=mx;const w=a.offsetWidth||1;
+    a.style.transform="translateX("+dx+"px)";a.style.opacity=String(Math.max(.25,1-Math.abs(dx)/w));
+  });
+  const up=e=>{
+    if(e.pointerId!==id)return;id=null;
+    if(!drag)return;drag=false;eat=true;setTimeout(()=>{eat=false},350);
+    const w=a.offsetWidth||1,flick=Math.abs(dx)>40&&performance.now()-t0<250;
+    if(e.type==="pointerup"&&(Math.abs(dx)>Math.min(110,w*.3)||flick)){
+      a.classList.remove("dragging");a.style.transition="transform .18s ease-in, opacity .18s ease-in";
+      a.style.transform="translateX("+(dx>0?w:-w)+"px)";a.style.opacity="0";
+      setTimeout(onGone,170);
+    }else back();
+  };
+  a.addEventListener("pointerup",up);a.addEventListener("pointercancel",up);
+  a.addEventListener("click",e=>{if(eat){e.stopPropagation();e.preventDefault();eat=false}},true);
+}
+try{aiIdea=JSON.parse(store_.get("bm:ai")||"null")}catch(e){}
+const timeText=m=>m>=60?(Math.round(m/30)/2)+" hr":m+" min";
+const macroLine=m=>m?`${m[0]} calories · ${m[1]} g protein · ${m[2]} g carbs · ${m[3]} g fat`:"Macros not available";
+function storageText(r,n){
+  return `Divide into ${n} containers. Let it cool, then refrigerate within 2 hours. Keeps ${r.keeps} days in the fridge${r.freezes?" and freezes up to 3 months":""}. Reheat until steaming hot (165°F).`;
+}
+function shopRows(box,s,p,limit){
+  const shopObj=STORES.find(x=>x[0]===p.store),url=shopObj&&shopObj[2],named=p.store!=="Other store";
+  for(const x of s.items){
+    const row=el("div","row"),a=el("span",null,x.name),b=el("span",null,money(x.price));
+    const q=x.name.replace(/^\d+ × /,"").replace(/\s*\(.*\)/,"");
+    const link=el("a",null,"Find it");link.style.marginLeft=".5rem";
+    link.href=url?url+encodeURIComponent(q):"https://www.google.com/search?q="+encodeURIComponent((named?p.store+" ":"")+q+" price");
+    a.append(link);row.append(a,b);box.append(row);
+  }
+  const t=el("div","row total"+(s.total>limit+1e-9?" over":""));t.append(el("span",null,"Estimated total"),el("span",null,money(s.total)));box.append(t);
+  if(isFinite(limit))box.append(el("p","note",s.total>limit+1e-9?money(s.total-limit)+" over budget.":money(limit-s.total)+" under budget, before tax."));
+  if(s.have.length)box.append(el("p","note","Already have: "+s.have.join(", ")+"."));
+}
+function recipeBlock(box,r,n){
+  box.append(el("h3",null,"Amounts for "+n+" servings"));
+  const ul=el("ul","amts");for(const t of amounts(r,n)){const i=t.indexOf(": "),li=el("li");li.append(el("span",null,t.slice(0,i)),el("span",null,t.slice(i+2)));ul.append(li)}box.append(ul);
+  box.append(el("h3",null,"Steps"));
+  const ol=el("ol","steps");for(const t of r.steps)ol.append(el("li",null,t));box.append(ol);
+  box.append(el("p","note",storageText(r,n)));
+  if(r.source){const s=el("p","note","Based on a popular recipe from ");const a=el("a",null,r.source.name);a.href=r.source.url;s.append(a,".");box.append(s)}
+}
+function priceTag(total,per){const t=el("span","tag");t.append(el("span","dprice",money(total)));if(per!=null)t.append(el("span","tper",money(per)+" a serving"));return t}
+function macroBox(title,m){
+  const box=el("div","mac");box.append(el("p",null,title));
+  if(!m){box.append(el("span",null,"Not available"));return box}
+  const g=el("div","macs");
+  for(const [v,u,l] of [[m[0],"","calories"],[m[1]," g","protein"],[m[2]," g","carbs"],[m[3]," g","fat"]]){const c=el("div");c.append(el("b",null,v+u),el("span",null,l));g.append(c)}
+  box.append(g);return box;
+}
+function card(m,p,isOver){
+  const r=m.r;
+  const a=el("article","dish"+(isOver?" isover":"")),head=el("button","dhead"),open=openIds.has(r.id);
+  head.type="button";head.setAttribute("aria-expanded",String(open));
+  const info=el("span","dinfo");
+  info.append(el("span","dname",r.name),el("span","dmeta",[r.type==="bowl"?"Bowl":"Pasta",timeText(r.mins),r.freezes?"freezes":""].filter(Boolean).join(", ")));
+  if(r.macros)info.append(el("span","dmeta",r.macros[0]+" cal, "+r.macros[1]+" g protein"));
+  head.append(info,priceTag(m.s.total,m.s.total/p.servings));
+  const body=el("div","dbody");body.hidden=!open;
+  body.append(macroBox("Per serving, estimated",r.macros));
+  body.append(el("p","note",containsText(r)+" Brands vary, so check labels if you have allergies."));
+  body.append(el("h3",null,"Shopping list"));
+  shopRows(body,m.s,p,p.budget);
+  recipeBlock(body,r,p.servings);
+  head.onclick=()=>{const now=body.hidden;body.hidden=!now;head.setAttribute("aria-expanded",String(now));if(now)openIds.add(r.id);else openIds.delete(r.id)};
+  const pick=el("label","prepbox"),cb=el("input"),hint=el("small");cb.type="checkbox";cb.checked=inPrep(r.id);
+  const mark=()=>{a.classList.toggle("picked",cb.checked);hint.textContent=cb.checked?"In Prep":""};mark();
+  cb.onchange=()=>{setPrep(r,cb.checked,p);mark()};
+  pick.append(cb,el("span",null,"Buy and prepare"),hint);
+  a.append(head,pick,body);swipeable(a,()=>hideDish(r));
+  return a;
+}
+function aiCard(idea,p){
+  const a=el("article","dish"),head=el("button","dhead"),total=(idea.shopping||[]).reduce((s,x)=>s+(+x.price||0),0);
+  head.type="button";
+  const ps=idea.perServing||{},info=el("span","dinfo");
+  info.append(el("span","dname","AI idea: "+idea.name),el("span","dmeta",[idea.type==="pasta"?"Pasta":"Bowl",idea.minutes?timeText(+idea.minutes):""].filter(Boolean).join(", ")));
+  if(ps.calories)info.append(el("span","dmeta",ps.calories+" cal, "+(ps.protein||0)+" g protein"));
+  head.append(info,priceTag(total,idea.servings?total/idea.servings:null));
+  const body=el("div","dbody");body.hidden=!openIds.has("ai");
+  if(ps.calories)body.append(macroBox("Per serving, estimated by AI",[ps.calories,ps.protein,ps.carbs,ps.fat].map(x=>Math.round(+x||0))));
+  body.append(el("h3",null,"Shopping list"));
+  shopRows(body,{items:(idea.shopping||[]).map(x=>({name:String(x.item||""),price:+x.price||0})),have:[],total},p,p.budget);
+  body.append(el("h3",null,"Amounts for "+(idea.servings||p.servings)+" servings"));
+  const ul=el("ul","plain");for(const t of idea.amounts||[])ul.append(el("li",null,String(t)));body.append(ul);
+  body.append(el("h3",null,"Steps"));
+  const ol=el("ol","steps");for(const t of idea.steps||[])ol.append(el("li",null,String(t)));body.append(ol);
+  body.append(el("p","note",`Keeps ${+idea.keepsDays||4} days in the fridge${idea.freezes?" and freezes up to 3 months":""}. Reheat until steaming hot (165°F).`));
+  const x=el("button","ghost","Remove AI idea");x.type="button";x.onclick=removeAi;body.append(x);
+  head.onclick=()=>{const now=body.hidden;body.hidden=!now;if(now)openIds.add("ai");else openIds.delete("ai")};
+  a.append(head,body);swipeable(a,removeAi);return a;
+}
+function render(){nowShown=new Set();renderList();prevShown=nowShown;arriving=false}
+function renderList(){
+  const out=$("out"),p=prefs();out.textContent="";
+  $("notesHint").textContent=notesLine(p.notes);
+  const on=Object.entries(groups).flatMap(([g,l])=>l.filter(x=>p.picks.has(x)).map(x=>g==="Exclude"?"no "+x.toLowerCase():x));
+  $("pickSum").textContent=on.length?on.length+" on: "+on.join(", "):"Bowls or pasta, protein, excludes, cuisine, diet and cooking";
+  if(!(p.servings>=1&&p.servings<=60)){out.append(el("p","note","Enter how many servings to make, 1 to 60."));return}
+  const all=compute(p),list=all.filter(m=>!hiddenIds.has(m.r.id)),gone=all.length-list.length,ok=list.filter(m=>m.s.total<=p.budget+1e-9),over=list.filter(m=>m.s.total>p.budget+1e-9);
+  out.append(el("h2",null,`Cheapest ${p.servings} servings at ${p.store==="Other store"?"your store":p.store}`));
+  if(!list.length){out.append(el("p","note",gone?"You’ve hidden every dish that matches.":"No dishes match all your choices. Try fewer."));bringBack(out,all,gone);return}
+  out.append(el("p","note",isFinite(p.budget)?`${ok.length} of ${list.length} dishes fit your ${money(p.budget)} budget. Tap one for the shopping list, amounts, steps and macros. Check Buy and prepare to send it to Prep, or swipe it sideways to hide it. Assumes you have salt, pepper, oil and basic spices.`:`${list.length} dishes. Tap one for the shopping list, amounts, steps and macros. Check Buy and prepare to send it to Prep, or swipe it sideways to hide it. Assumes you have salt, pepper, oil and basic spices.`));
+  if(aiIdea)out.append(aiCard(aiIdea,p));
+  const shown=showMore?ok:ok.slice(0,15);
+  for(const m of shown)out.append(arrive(card(m,p,false),m.r.id));
+  if(ok.length>shown.length){const b=el("button","ghost","Show "+(ok.length-shown.length)+" more");b.type="button";b.onclick=()=>{showMore=true;render()};out.append(b)}
+  if(over.length){
+    const b=el("button","ghost",(showOver?"Hide ":"Show ")+over.length+" over budget");b.type="button";b.style.marginTop=".5rem";
+    b.onclick=()=>{showOver=!showOver;render()};out.append(b);
+    if(showOver)for(const m of over)out.append(arrive(card(m,p,true),m.r.id));
+  }
+  bringBack(out,all,gone);
+}
+
+/* ---------- Optional AI, with a cost check before every use ---------- */
+const PRICE={"claude-haiku-5-5":[0.10,0.50],"claude-sonnet-5-6":[2,10]};
+const model=()=>$("model").value||"claude-haiku-5-5";
+function estimate([tin,tout]){const [a,b]=PRICE[model()]||PRICE["claude-sonnet-5-6"];return (tin*a+tout*b)/1e6}
+function fmt(c){return c<0.01?"less than 1¢":"about "+money(c)}
+function spentLine(){const m=new Date().toISOString().slice(0,7),s=+(store_.get("spent:"+m)||0);$("spent").textContent=s?`AI spend on this phone this month: ${fmt(s).replace("about ","")}.`:""}
+spentLine();
+function ask(what,tokens){
+  return new Promise(res=>{
+    const name=$("model").selectedOptions[0].textContent.replace(/\s*\(.*\)/,"");
+    $("askText").textContent=`${what} uses AI (${name}) and will cost ${fmt(estimate(tokens))}, billed to your Anthropic account.`;
+    const d=$("ask");let ok=false;
+    $("askYes").onclick=()=>{ok=true;d.close()};$("askNo").onclick=()=>d.close();
+    d.onclose=()=>res(ok);d.showModal();
+  });
+}
+async function callClaude(prompt,images=[]){
+  const key=$("apikey").value.trim();
+  if(!key){$("settings").open=true;throw new Error("nokey")}
+  const content=images.map(data=>({type:"image",source:{type:"base64",media_type:"image/jpeg",data}}));
+  content.push({type:"text",text:prompt});
+  const r=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"content-type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:model(),max_tokens:4000,messages:[{role:"user",content}]})});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error((data.error&&data.error.message)||("HTTP "+r.status));e.api=true;e.status=r.status;throw e}
+  const u=data.usage||{},[a,b]=PRICE[model()]||PRICE["claude-sonnet-5-6"];
+  const cost=((u.input_tokens||0)*a+(u.output_tokens||0)*b)/1e6;
+  const m=new Date().toISOString().slice(0,7);store_.set("spent:"+m,String(+(store_.get("spent:"+m)||0)+cost));spentLine();
+  return {text:(data.content||[]).filter(x=>x.type==="text").map(x=>x.text).join(""),cost};
+}
+function parseJSON(t){const a=t.indexOf("{"),b=t.lastIndexOf("}");if(a<0||b<a)throw new Error("nojson");return JSON.parse(t.slice(a,b+1))}
+function errText(e,fallback){
+  if(e&&e.message==="nokey")return "Add your Anthropic API key in AI settings first.";
+  if(e&&e.status===401)return "Your API key was rejected. Check it in AI settings.";
+  if(e&&e.status===429)return "Too many requests right now. Wait a minute and try again.";
+  if(e&&e.api)return "AI error: "+e.message;
+  if(e instanceof TypeError)return "No connection. Check your internet and try again.";
+  return fallback;
+}
+function toJpeg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();
+  im.onload=()=>{const s=Math.min(1,1568/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);
+    c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);res(c.toDataURL("image/jpeg",.85).split(",")[1])};
+  im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error("img"))};im.src=u})}
+$("goai").onclick=async()=>{
+  const p=prefs();
+  if(!(p.servings>=1&&p.servings<=60))return;
+  if(!await ask("Finding an AI dish idea",[1300,1500]))return;
+  $("goai").disabled=true;$("status").textContent="Asking AI for a cheaper idea…";
+  try{
+    const res=await callClaude(`Suggest ONE bowl meal or pasta dish to batch-cook ${p.servings} servings for meal prep, as cheaply as possible${isFinite(p.budget)?`, within $${p.budget} total`:""}. Store: ${p.store==="Other store"?"a typical US grocery store":p.store}. The protein must be chicken, ground turkey, beef or pork. ${(()=>{const x=groups.Exclude.filter(c=>p.picks.has(c));return x.length?`It must not contain any: ${x.join(", ")} (check every ingredient, including sauces). `:""})()}Other preferences (follow strictly): ${[...p.picks].filter(c=>!groups.Exclude.includes(c)).join(", ")||"none"}. Notes: ${$("notes").value||"none"}. Already at home (don't buy): ${$("pantry").value||"nothing listed"}. Assume salt, pepper, oil and basic spices are at home. Price whole packages as sold, at typical prices for this store. Steps must give safe cooking temperatures for meat.
+Reply with JSON only: {"name":"","type":"bowl or pasta","minutes":0,"shopping":[{"item":"","price":0}],"amounts":["ingredient: amount for the whole batch"],"steps":[""],"keepsDays":4,"freezes":true,"perServing":{"calories":0,"protein":0,"carbs":0,"fat":0}}`);
+    const j=parseJSON(res.text);
+    if(!j.name||!Array.isArray(j.shopping)||!Array.isArray(j.steps))throw 0;
+    j.servings=p.servings;aiIdea=j;store_.set("bm:ai",JSON.stringify(j));openIds.add("ai");render();
+    $("status").textContent="AI idea ready at the top of the list. That cost "+fmt(res.cost)+".";
+  }catch(e){$("status").textContent=errText(e,"The AI idea didn’t come through. Try again.")}
+  $("goai").disabled=false;
+};
+$("photo").onchange=async()=>{
+  const files=[...$("photo").files].slice(0,4);if(!files.length)return;
+  if(!await ask(files.length>1?"Reading these photos":"Reading this photo",[1700*files.length,200])){$("photo").value="";return}
+  $("photo").disabled=true;$("status").textContent="Looking at your photo…";
+  try{
+    const images=await Promise.all(files.map(toJpeg));
+    const res=await callClaude("List the food items you can clearly identify in these photos, with rough quantities. Do not guess at hidden or unlabeled contents. Reply with only a comma-separated list, or NONE.",images);
+    const found=res.text.trim();
+    if(/^none\.?$/i.test(found))$("status").textContent="No food identified. Try a brighter, closer photo. That cost "+fmt(res.cost)+".";
+    else{
+      $("pantry").value=[$("pantry").value,found].filter(Boolean).join(", ");
+      $("pantry").dispatchEvent(new Event("input"));
+      $("status").textContent="Added to your pantry box. Check it and fix any mistakes. That cost "+fmt(res.cost)+".";
+    }
+  }catch(e){$("status").textContent=errText(e,"Couldn’t read that photo. Try again with a JPEG or PNG.")}
+  $("photo").disabled=false;$("photo").value="";
+};
+/* ---------- Prep: dishes you're buying and making, with your own prices ---------- */
+let prep=[],myPrices={};
+try{prep=JSON.parse(store_.get("bm:prep")||"[]");if(!Array.isArray(prep))prep=[]}catch(e){prep=[]}
+try{myPrices=JSON.parse(store_.get("bm:prices")||"{}")||{}}catch(e){myPrices={}}
+const inPrep=id=>prep.some(e=>e.id===id);
+function prepBadge(){const c=$("prepCount");c.textContent=prep.length;c.hidden=!prep.length;$("tabPrep").setAttribute("aria-label",prep.length?"Prep, "+prep.length+(prep.length>1?" dishes":" dish"):"Prep")}
+function savePrep(){store_.set("bm:prep",JSON.stringify(prep));prepBadge()}
+const savePrices=()=>store_.set("bm:prices",JSON.stringify(myPrices));
+const unitPrice=(e,it)=>{const x=myPrices[e.store+"|"+it.id];return typeof x==="number"&&isFinite(x)?x:it.est};
+function refreshViews(){if($("prepView").hidden)render();else renderPrep()}
+/* What to buy for this dish, as it stands now: whole packages at this store, minus what's at home */
+function prepEntry(r,p){
+  const need={};for(const x of r.items)need[x.id]=(need[x.id]||0)+x.q*p.servings;
+  const items=[],have=[];
+  for(const [id,q] of Object.entries(need)){
+    if(id==="oil")continue;
+    if(inPantry(id,p.pantry)){have.push(baseName(id));continue}
+    const [name,price,per]=ING[id];
+    items.push({id,name,n:Math.max(1,Math.ceil(q/per-1e-9)),est:+(price*p.mult).toFixed(2)});
+  }
+  items.sort((a,b)=>b.n*b.est-a.n*a.est);
+  return {id:r.id,name:r.name,servings:p.servings,store:p.store,items,have,added:Date.now()};
+}
+function setPrep(r,on,p){
+  const i=prep.findIndex(e=>e.id===r.id);
+  if(on&&i<0){prep.unshift(prepEntry(r,p));savePrep();if(window.appToast)appToast("Added "+r.name+" to Prep.","Open",()=>showTab("prep"),5000)}
+  else if(!on&&i>=0){const gone=prep.splice(i,1)[0];savePrep();
+    if(window.appToast)appToast("Took "+r.name+" out of Prep.","Undo",()=>{if(!inPrep(gone.id)){prep.splice(Math.min(i,prep.length),0,gone);savePrep();refreshViews()}},8000)}
+}
+const tabScroll={list:0,prep:0};
+function showTab(t){
+  const prepOn=t==="prep",was=$("prepView").hidden?"list":"prep";
+  if(was===t){window.scrollTo(0,0);return}
+  tabScroll[was]=window.scrollY;
+  $("listView").hidden=prepOn;$("prepView").hidden=!prepOn;
+  $("tabList").setAttribute("aria-selected",String(!prepOn));$("tabPrep").setAttribute("aria-selected",String(prepOn));
+  store_.set("bm:tab",t);
+  if(prepOn)renderPrep();else render();
+  window.scrollTo(0,tabScroll[t]||0);
+}
+$("tabList").onclick=()=>showTab("list");
+$("tabPrep").onclick=()=>showTab("prep");
+function renderPrep(){
+  const v=$("prepView");v.replaceChildren(el("h2",null,"Prep"));
+  if(!prep.length){
+    const box=el("div","pempty");
+    box.append(el("p",null,"Nothing here yet. On the List tab, check Buy and prepare on a dish to bring it here with its shopping list."));
+    const b=el("button",null,"Go to the List");b.type="button";b.onclick=()=>showTab("list");box.append(b);v.append(box);return;
+  }
+  const sum=el("p","psum");
+  v.append(sum,el("p","note","Type the shelf price over any item while you shop. The totals update as you type, and your prices are kept for that store."));
+  const meals=[],rowsByKey=new Map(),bar=el("div","pbar"),barL=el("span"),barR=el("b");bar.append(barL,barR);
+  function totals(){
+    let all=0;
+    for(const m of meals){
+      let t=0,est=0,mine=0;
+      for(const it of m.e.items){const u=unitPrice(m.e,it);t+=u*it.n;est+=it.est*it.n;if(u!==it.est)mine++}
+      m.price.textContent=money(t);m.per.textContent=money(t/m.e.servings)+" a serving";m.total.textContent=money(t);
+      m.note.textContent=mine?`You changed ${mine} ${mine>1?"prices":"price"}. The estimate was ${money(est)}.`:"These are estimates until you type a price.";
+      all+=t;
+    }
+    sum.textContent=`${meals.length} ${meals.length>1?"meals":"meal"}, ${money(all)} in all.`;
+    barL.textContent=meals.length>1?`Total for ${meals.length} meals`:"Total";barR.textContent=money(all);
+  }
+  for(const e of prep){
+    const r=BYID[e.id],a=el("article","dish prep"),head=el("div","dhead");
+    const info=el("span","dinfo");info.append(el("span","dname",e.name),el("span","dmeta",`${e.servings} servings at ${e.store}`));
+    const tag=el("span","tag"),price=el("span","dprice"),per=el("span","tper");tag.append(price,per);head.append(info,tag);
+    const body=el("div","dbody");body.append(el("h3",null,"Shopping list"));
+    const shopObj=STORES.find(x=>x[0]===e.store),url=shopObj&&shopObj[2],named=e.store!=="Other store";
+    for(const it of e.items){
+      const key=e.store+"|"+it.id,row=el("div","prow"),meta=el("span","pmeta"),box=el("span","price"),inp=el("input");
+      inp.type="text";inp.inputMode="decimal";inp.autocomplete="off";inp.enterKeyHint="next";
+      inp.setAttribute("aria-label",`Price for ${it.n>1?"one ":""}${it.name}`);inp.value=unitPrice(e,it).toFixed(2);
+      box.append(el("span",null,"$"),inp);
+      const q=it.name.replace(/\s*\(.*\)/,""),link=el("a",null,"Find it");
+      link.href=url?url+encodeURIComponent(q):"https://www.google.com/search?q="+encodeURIComponent((named?e.store+" ":"")+q+" price");
+      const fill=()=>{const u=unitPrice(e,it),mine=u!==it.est;box.classList.toggle("mine",mine);
+        meta.replaceChildren([it.n>1?`${it.n} × ${money(u)} = ${money(u*it.n)}`:"",mine?`estimate ${money(it.est)}`:""].filter(Boolean).join(", ")||"Estimate",link)};
+      fill();
+      if(!rowsByKey.has(key))rowsByKey.set(key,[]);rowsByKey.get(key).push({inp,fill,e,it});
+      inp.addEventListener("focus",()=>inp.select());
+      inp.addEventListener("input",()=>{
+        const t=inp.value.replace(/[$,\s]/g,""),x=parseFloat(t);
+        if(t===""||!isFinite(x)||x<0)delete myPrices[key];else myPrices[key]=Math.round(x*100)/100;
+        savePrices();
+        for(const o of rowsByKey.get(key)){if(o.inp!==inp)o.inp.value=unitPrice(o.e,o.it).toFixed(2);o.fill()}
+        totals();
+      });
+      inp.addEventListener("blur",()=>{inp.value=unitPrice(e,it).toFixed(2)});
+      inp.addEventListener("keydown",ev=>{if(ev.key!=="Enter")return;ev.preventDefault();const all=[...v.querySelectorAll(".price input")],k=all.indexOf(inp);if(all[k+1])all[k+1].focus();else inp.blur()});
+      row.append(el("span","pname",(it.n>1?it.n+" × ":"")+it.name),box,meta);body.append(row);
+    }
+    const tr=el("div","ptotal"),total=el("span"),note=el("p","note");tr.append(el("span",null,"Total"),total);body.append(tr,note);
+    if(e.have.length)body.append(el("p","note","Already have: "+e.have.join(", ")+"."));
+    const more=el("details","pmore");more.append(el("summary",null,"Amounts and steps"));
+    if(r)recipeBlock(more,r,e.servings);else more.append(el("p","note","This dish isn’t in the recipe list anymore."));
+    body.append(more);
+    const rm=el("button","ghost","Take it out of Prep");rm.type="button";rm.style.marginTop="1rem";
+    rm.onclick=()=>{const i=prep.indexOf(e);if(i<0)return;prep.splice(i,1);savePrep();renderPrep();
+      if(window.appToast)appToast("Took "+e.name+" out of Prep.","Undo",()=>{if(!inPrep(e.id)){prep.splice(Math.min(i,prep.length),0,e);savePrep();refreshViews()}},8000)};
+    body.append(rm);a.append(head,body);v.append(a);
+    meals.push({e,price,per,total,note});
+  }
+  v.append(bar);totals();
+}
+prepBadge();
+render();
+if(store_.get("bm:tab")==="prep")showTab("prep");
+/* Android back button: close the open question first */
+const AppPlugin=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;
+if(AppPlugin&&AppPlugin.addListener)AppPlugin.addListener("backButton",()=>{if($("ask").open){$("ask").close();return}if(!$("prepView").hidden){showTab("list");return}AppPlugin.exitApp()});
+window.appReady=true; // the updater goes back to the last version if this is never set
+</script>
+<script src="updater.js"></script>
+</body></html>

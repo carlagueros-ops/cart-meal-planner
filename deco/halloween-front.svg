@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" width="800" height="400"><g transform="translate(414.64 69.75) scale(0.385)"><g transform="translate(0 -60)"><ellipse cx="512" cy="304" rx="132" ry="22" fill="#2b2238" stroke="#22302a" stroke-width="9"/><path d="M440,300 C470,246 498,176 518,124 C534,90 572,78 606,92 C580,102 562,124 556,160 C550,214 566,262 584,300 Z" fill="#352a46" stroke="#22302a" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><path d="M452,282 C490,266 550,266 578,282 L584,300 C548,290 484,290 446,300 Z" fill="#8a4fc2" stroke="#24302a" stroke-width="6" stroke-linejoin="round"/><rect x="500" y="270" width="26" height="24" rx="2" fill="none" stroke="#ffd34d" stroke-width="5"/></g></g><ellipse cx="574" cy="387.4" rx="15.6" ry="2.9" fill="#1c5a12" opacity=".22"/>
+<path d="M574,363.9 q1.9,-5.9 5.2,-6.5" fill="none" stroke="#4c6b2a" stroke-width="2.9" stroke-linecap="round"/>
+<ellipse cx="566.9" cy="375.0" rx="8.1" ry="11.7" fill="#f08a1c" stroke="#24302a" stroke-width="2.2"/>
+<ellipse cx="581.1" cy="375.0" rx="8.1" ry="11.7" fill="#f08a1c" stroke="#24302a" stroke-width="2.2"/>
+<ellipse cx="574.0" cy="375.0" rx="9.1" ry="11.7" fill="#f08a1c" stroke="#24302a" stroke-width="2.2"/>
+<path d="M566.9,372.4 l2.3,-3.9 l2.3,3.9 Z M576.5,372.4 l2.3,-3.9 l2.3,3.9 Z" fill="#3a1d05"/><path d="M566.9,377.6 q7.2,6.5 14.3,0 l-2.6,1.6 l-2.2,-1.3 l-2.3,1.6 l-2.3,-1.3 l-2.2,1.6 Z" fill="#3a1d05"/><ellipse cx="784" cy="387.2" rx="19.2" ry="3.5" fill="#1c5a12" opacity=".22"/>
+<path d="M784,358.4 q2.4,-7.2 6.4,-8.0" fill="none" stroke="#4c6b2a" stroke-width="3.5" stroke-linecap="round"/>
+<ellipse cx="775.2" cy="372.0" rx="9.9" ry="14.4" fill="#f08a1c" stroke="#24302a" stroke-width="2.2"/>
+<ellipse cx="792.8" cy="372.0" rx="9.9" ry="14.4" fill="#f08a1c" stroke="#24302a" stroke-width="2.2"/>
+<ellipse cx="784.0" cy="372.0" rx="11.2" ry="14.4" fill="#f08a1c" stroke="#24302a" stroke-width="2.2"/>
+<path d="M775.2,368.8 l2.9,-4.8 l2.9,4.8 Z M787.0,368.8 l2.9,-4.8 l2.9,4.8 Z" fill="#3a1d05"/><path d="M775.2,375.2 q8.8,8.0 17.6,0 l-3.2,1.9 l-2.7,-1.6 l-2.9,1.9 l-2.9,-1.6 l-2.7,1.9 Z" fill="#3a1d05"/></svg>
